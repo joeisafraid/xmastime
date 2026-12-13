@@ -1245,7 +1245,7 @@
       return false;
     }
 
-    async function initStorage() {
+async function initStorage() {
       const hasHashState = loadFromUrlHashIfPresent();
       const firebaseConfig = (typeof CUSTOM_FIREBASE_CONFIG !== "undefined" && CUSTOM_FIREBASE_CONFIG)
         ? CUSTOM_FIREBASE_CONFIG
@@ -1255,7 +1255,8 @@
         let connected = false;
         const timeoutId = setTimeout(() => {
           if (!connected) {
-            fallbackLocalInit(hasHashState, "Local / Link Mode (Firebase Timed Out)", "dot-sky");
+            console.warn("Firebase timed out after 4s for room:", roomId);
+            fallbackLocalInit(hasHashState, "Local / Link Mode (Timed Out)", "dot-sky");
           }
         }, 4000);
 
@@ -1278,14 +1279,16 @@
           }, (err) => {
             connected = true;
             clearTimeout(timeoutId);
-            console.warn("Firebase read fallback:", err);
-            fallbackLocalInit(hasHashState);
+            console.error("Firebase onValue error:", err);
+            fallbackLocalInit(hasHashState, `Local Mode (${err.code || "Read Blocked"})`, "dot-sky");
           });
           return;
         } catch (e) {
           connected = true;
           clearTimeout(timeoutId);
-          console.warn("Firebase init error:", e);
+          console.error("Firebase try/catch error:", e);
+          fallbackLocalInit(hasHashState, `Local Mode (${e.name || "Init Error"})`, "dot-sky");
+          return;
         }
       }
 
