@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>It's Gift Time!</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+  <link id="google-fonts-link" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <style>
+    :root {
+      --bg-primary: #7f1d1d;
+      --bg-secondary: #14532d;
+      --card-bg: rgba(15, 23, 42, 0.72);
+      --text-primary: #ffffff;
+      --accent-primary: #facc15;
+      --accent-secondary: #ef4444;
+      --machine-frame: #b91c1c;
+      --font-display: 'Fredoka', sans-serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --radius-scale: 24px;
+    }
+
+    body {
+      font-family: var(--font-body);
+      color: var(--text-primary);
+      background: radial-gradient(circle at top, var(--bg-primary), var(--bg-secondary));
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background 0.4s ease, color 0.3s ease;
+    }
+
+    .font-display {
+      font-family: var(--font-display);
+    }
+
+    .themed-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      border-radius: var(--radius-scale);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Slot Machine Cabinet Styles */
+    .cabinet-glossy {
+      background: linear-gradient(145deg, var(--machine-frame), color-mix(in srgb, var(--machine-frame) 65%, #000));
+      box-shadow: inset 0 2px 10px rgba(255,255,255,0.35), 0 25px 60px rgba(0,0,0,0.55);
+    }
+    .cabinet-matte {
+      background: color-mix(in srgb, var(--machine-frame) 85%, #111);
+      box-shadow: 0 25px 60px rgba(0,0,0,0.55);
+    }
+    .cabinet-glass {
+      background: rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(22px);
+      box-shadow: inset 0 1px 1px rgba(255,255,255,0.4), 0 25px 60px rgba(0,0,0,0.45);
+    }
+    .cabinet-wood {
+      background: repeating-linear-gradient(45deg, #5c2d16, #5c2d16 12px, #4a220f 12px, #4a220f 24px);
+      box-shadow: inset 0 2px 8px rgba(255,210,160,0.2), 0 25px 60px rgba(0,0,0,0.6);
+    }
+
+    /* Avatar Shapes */
+    .avatar-circle { border-radius: 9999px; }
+    .avatar-rounded { border-radius: 18px; }
+    .avatar-hex { clip-path: polygon(25% 6%, 75% 6%, 100% 50%, 75% 94%, 25% 94%, 0% 50%); border-radius: 0; }
+
+    /* Reel Window */
+    .reel-window {
+      position: relative;
+      height: 250px;
+      overflow: hidden;
+      background: linear-gradient(180deg, #090d16 0%, #1e293b 22%, #ffffff 50%, #1e293b 78%, #090d16 100%);
+      border-radius: calc(var(--radius-scale) * 0.75);
+      box-shadow: inset 0 18px 28px rgba(0,0,0,0.85), inset 0 -18px 28px rgba(0,0,0,0.85);
+    }
+    .reel-pointer {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 112px;
+      transform: translateY(-50%);
+      border-top: 3px solid var(--accent-primary);
+      border-bottom: 3px solid var(--accent-primary);
+      background: rgba(250, 204, 21, 0.08);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Lever */
+    .lever-arm {
+      transform-origin: bottom center;
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .lever-pulled {
+      transform: rotateX(65deg) scaleY(0.65);
+    }
+
+    /* Atmospheric Patterns */
+    .bg-pattern-snow {
+      background-image: radial-gradient(rgba(255,255,255,0.22) 1.5px, transparent 1.5px), radial-gradient(rgba(255,255,255,0.14) 1px, transparent 1px);
+      background-size: 60px 60px, 35px 35px;
+      background-position: 0 0, 17px 17px;
+    }
+    .bg-pattern-dots {
+      background-image: radial-gradient(rgba(255,255,255,0.12) 2px, transparent 2px);
+      background-size: 24px 24px;
+    }
+    .bg-pattern-bokeh {
+      background-image: radial-gradient(circle at 20% 30%, rgba(250, 204, 21, 0.16) 0%, transparent 25%),
+                        radial-gradient(circle at 80% 70%, rgba(239, 68, 68, 0.18) 0%, transparent 30%);
+    }
+
+    @keyframes bulbBlink {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.85); }
+    }
+    .bulb {
+      animation: bulbBlink 1.2s infinite ease-in-out;
+    }
+    .bulb:nth-child(even) {
+      animation-delay: 0.6s;
+    }
+  </style>
+</head>
+<body class="bg-pattern-snow antialiased selection:bg-yellow-400 selection:text-slate-900">
+
+  <!-- Top Utility Bar -->
+  <header class="max-w-5xl mx-auto px-4 pt-4 pb-2 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2 text-xs font-medium bg-black/30 px-3 py-1.5 rounded-full border border-white/15">
+      <span id="sync-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+      <span id="sync-status-text">Initializing Room...</span>
+      <span class="opacity-50">|</span>
+      <span id="room-code-badge" class="font-mono font-bold text-yellow-300">ROOM</span>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <button id="btn-sound-toggle" onclick="toggleSound()" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/20 border border-white/15 transition flex items-center gap-1.5">
+        <span id="sound-icon">🔊</span> <span id="sound-label">Sound On</span>
+      </button>
+      <button onclick="openRosterModal()" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/20 border border-white/15 transition flex items-center gap-1.5">
+        👥 Roster (<span id="roster-count-badge">0</span>)
+      </button>
+      <button onclick="openCustomizeModal()" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-yellow-400 text-slate-950 hover:bg-yellow-300 shadow-lg transition flex items-center gap-1.5">
+        🎨 Customize Design &amp; Texts
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Header -->
+  <main class="max-w-4xl mx-auto px-4 py-6">
+    <div class="text-center mb-8">
+      <div id="custom-logo-wrapper" class="hidden mb-3 flex justify-center">
+        <img id="custom-logo-img" src="" alt="Party Logo" class="h-16 w-16 object-contain rounded-2xl shadow-lg border border-white/20 bg-white/10 p-1" />
+      </div>
+      <span id="ui-badge" class="inline-block px-4 py-1 rounded-full text-xs font-bold tracking-wider uppercase mb-3 shadow-md" style="background: var(--accent-primary); color: #0f172a;">
+        It's Gift Time
+      </span>
+      <h1 id="ui-title" class="font-display text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight drop-shadow-lg">
+        THE SPIRIT OF CHRISTMAS IS HERE!
+      </h1>
+      <p id="ui-tagline" class="mt-2 text-sm sm:text-base opacity-90 max-w-xl mx-auto">
+        Spin!
+      </p>
+    </div>
+
+    <!-- Step 1: Identity & One-Spin Lock Gate -->
+    <section id="step-1-card" class="themed-card p-5 sm:p-6 mb-6">
+      <!-- Active Selector View -->
+      <div id="spinner-select-view">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex-1">
+            <label id="ui-step1-label" for="spinner-select" class="block text-xs font-bold uppercase tracking-wider text-yellow-300 mb-1.5">
+              Who is spinning right now?
+            </label>
+            <select id="spinner-select" onchange="handleSpinnerChange()" class="w-full bg-slate-900/90 text-white border border-white/25 rounded-xl px-4 py-3 text-sm sm:text-base font-semibold focus:outline-none focus:ring-2 focus:ring-yellow-400">
+              <option value="">-- Select your name to unlock the machine --</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-3 bg-black/25 px-4 py-3 rounded-xl border border-white/10">
+            <div class="text-center">
+              <div id="stat-remaining" class="font-display text-2xl font-bold text-yellow-300">0</div>
+              <div class="text-[11px] uppercase tracking-wider opacity-75">Left in Pool</div>
+            </div>
+            <div class="h-8 w-px bg-white/15"></div>
+            <div class="text-center">
+              <div id="stat-spun" class="font-display text-2xl font-bold text-emerald-400">0</div>
+              <div class="text-[11px] uppercase tracking-wider opacity-75">Already Spun</div>
+            </div>
+          </div>
+        </div>
+        <p class="text-xs opacity-75 mt-2.5">
+          🛡️ <strong>Anti-Self-Draw &amp; 1-Spin Rule:</strong> Your own name is automatically excluded from your spin, and each participant gets <strong>1 spin only</strong>.
+        </p>
+      </div>
+
+      <!-- Locked View (When current device/person already used their 1 spin) -->
+      <div id="spinner-locked-view" class="hidden text-center py-2">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold mb-2">
+          🔒 Turn Completed (1/1 Spin Used)
+        </div>
+        <h2 class="font-display text-2xl font-bold">
+          Thanks, <span id="locked-spinner-name" class="text-yellow-300">Friend</span>! Your draw is locked in.
+        </h2>
+        <p class="text-xs sm:text-sm opacity-80 mt-1 max-w-md mx-auto">
+          Your recipient has been removed from the remaining pool so nobody else draws them. Pass the link to the next person!
+        </p>
+
+        <!-- Private Peek Box -->
+        <div id="private-peek-box" class="hidden mt-4 max-w-sm mx-auto bg-slate-950/90 border border-yellow-400/40 rounded-2xl p-4">
+          <div class="text-[11px] uppercase tracking-wider text-yellow-300 font-bold mb-2">Your Secret Recipient</div>
+          <img id="peek-avatar" src="" alt="" class="w-16 h-16 mx-auto object-cover border-2 border-yellow-400 avatar-circle mb-2" />
+          <div id="peek-name" class="font-display text-xl font-bold text-white">Name</div>
+          <button onclick="hidePrivatePeek()" class="mt-2 text-xs text-slate-400 hover:text-white underline">Hide Again</button>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+          <button id="btn-peek-toggle" onclick="revealPrivatePeek()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white/10 hover:bg-white/20 border border-white/20 transition">
+            👁️ Peek at Your Match Again (Private)
+          </button>
+          <button onclick="copyShareLink()" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-yellow-400 text-slate-950 hover:bg-yellow-300 shadow-lg transition">
+            🔗 <span class="ui-copy-btn-text">Copy Link for Next Person</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 2: Slot Machine Cabinet -->
+    <section class="relative max-w-2xl mx-auto">
+      <div id="slot-cabinet" class="cabinet-glossy p-5 sm:p-8 border-4 border-yellow-400/80 relative" style="border-radius: calc(var(--radius-scale) * 1.2);">
+
+        <!-- Top Marquee Lights -->
+        <div class="flex justify-between items-center px-3 mb-3">
+          <span class="bulb w-3 h-3 rounded-full bg-yellow-300 shadow-[0_0_10px_#fde047]"></span>
+          <span class="bulb w-3 h-3 rounded-full bg-red-400 shadow-[0_0_10px_#f87171]"></span>
+          <span class="bulb w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]"></span>
+          <span class="bulb w-3 h-3 rounded-full bg-yellow-300 shadow-[0_0_10px_#fde047]"></span>
+          <span class="bulb w-3 h-3 rounded-full bg-red-400 shadow-[0_0_10px_#f87171]"></span>
+          <span class="bulb w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]"></span>
+          <span class="bulb w-3 h-3 rounded-full bg-yellow-300 shadow-[0_0_10px_#fde047]"></span>
+        </div>
+
+        <!-- Marquee Banner -->
+        <div class="bg-slate-950/90 border-2 border-yellow-400/70 rounded-xl py-2.5 px-4 text-center mb-5 shadow-inner">
+          <div id="ui-marquee" class="font-display text-lg sm:text-xl font-bold tracking-wider uppercase text-yellow-300">
+            ★ SPIN ME RIGHT ROUND, BABY ★
+          </div>
+        </div>
+
+        <!-- Reel + Mechanical Lever -->
+        <div class="flex items-center gap-4">
+          <div class="flex-1 reel-window border-4 border-slate-900">
+            <div class="reel-pointer"></div>
+            <div id="reel-strip" class="flex flex-col items-center will-change-transform">
+              <div class="h-[250px] flex flex-col items-center justify-center text-slate-800 px-4 text-center">
+                <span class="text-4xl mb-2">🎁</span>
+                <p class="font-display font-bold text-lg">Select your name above to load the reel</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive Lever -->
+          <div class="hidden sm:flex flex-col items-center justify-center w-12 select-none">
+            <div class="w-4 h-36 bg-slate-900 rounded-full p-1 flex flex-col justify-end items-center border border-white/20">
+              <div id="slot-lever" onclick="triggerSpin()" class="lever-arm w-2.5 h-28 bg-gradient-to-t from-slate-400 to-white rounded-full relative cursor-pointer">
+                <div class="w-7 h-7 rounded-full bg-red-500 border-2 border-yellow-300 shadow-lg absolute -top-4 -left-[9px] hover:scale-110 transition"></div>
+              </div>
+            </div>
+            <span class="text-[10px] uppercase tracking-wider font-bold mt-2 opacity-75">Pull</span>
+          </div>
+        </div>
+
+        <!-- Spin Action Button -->
+        <div class="mt-6 text-center">
+          <button id="btn-spin" onclick="triggerSpin()" disabled class="w-full sm:w-auto min-w-[260px] px-8 py-4 rounded-2xl font-display text-xl sm:text-2xl font-bold uppercase tracking-wide shadow-2xl transition transform active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed" style="background: var(--accent-primary); color: #0f172a;">
+            🎰 <span id="ui-spin-btn">PULL LEVER TO SPIN</span>
+          </button>
+          <p id="spin-helper-text" class="text-xs mt-2.5 opacity-85">
+            Choose your name in Step 1 first.
+          </p>
+        </div>
+
+        <!-- Party Rules / Budget Note -->
+        <div id="ui-rules-note" class="mt-5 pt-4 border-t border-white/15 text-center text-xs sm:text-sm opacity-90">
+          🎁 Budget: ₱300
+        </div>
+      </div>
+    </section>
+
+    <!-- Share & Pool Footer Bar -->
+    <section class="max-w-2xl mx-auto mt-6 themed-card p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="text-xs sm:text-sm opacity-90 text-center sm:text-left">
+        <strong>Passing the turn?</strong> Copy the live link and send it in your group chat.
+      </div>
+      <div class="flex flex-wrap items-center justify-center gap-2">
+        <button onclick="copyShareLink()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow transition">
+          🔗 <span class="ui-copy-btn-text">Copy Link for Next Person</span>
+        </button>
+        <button onclick="copyOfflineFallbackLink()" title="Encodes current pool into the link URL in case cloud sync isn't configured" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 border border-white/15 transition">
+          📦 Share State Link (Offline Fallback)
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- REVEAL MODAL -->
+  <div id="reveal-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-md p-4">
+    <div class="themed-card max-w-md w-full p-6 sm:p-8 text-center border-2 border-yellow-400 relative animate-[fadeIn_0.25s_ease]">
+      <div class="text-4xl mb-2">🎉🎄🎁</div>
+      <div id="ui-reveal-heading" class="text-xs font-bold uppercase tracking-widest text-yellow-300 mb-1">
+        DUN DUN DUN...
+      </div>
+      <div class="my-5 flex justify-center">
+        <img id="reveal-avatar" src="" alt="Recipient" class="w-32 h-32 object-cover border-4 border-yellow-400 shadow-2xl avatar-circle" />
+      </div>
+      <h2 id="reveal-name" class="font-display text-3xl sm:text-4xl font-bold text-white mb-2">
+        Recipient Name
+      </h2>
+      <p class="text-xs sm:text-sm opacity-85 mb-6">
+        Take a screenshot so you don't forget! <strong><span id="reveal-name-inline">They</span></strong> have now been removed from the pool, and your spin is locked.
+      </p>
+      <div class="flex flex-col gap-2.5">
+        <button onclick="copyShareLink()" class="w-full py-3.5 rounded-xl font-bold text-sm bg-yellow-400 text-slate-950 hover:bg-yellow-300 shadow-lg transition">
+          🔗 <span class="ui-copy-btn-text">Copy Link for Next Person</span>
+        </button>
+        <button onclick="closeRevealModal()" class="w-full py-2.5 rounded-xl font-semibold text-xs bg-white/10 hover:bg-white/20 transition">
+          Done &amp; Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROSTER & PARTICIPANTS MODAL -->
+  <div id="roster-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-md p-4">
+    <div class="themed-card max-w-2xl w-full max-h-[90vh] flex flex-col border border-white/20">
+      <div class="p-5 border-b border-white/15 flex items-center justify-between">
+        <div>
+          <h3 class="font-display text-2xl font-bold">👥 Party Roster &amp; Pool</h3>
+          <p class="text-xs opacity-75">Add participants with photos. Drawn recipients are automatically removed from the reel.</p>
+        </div>
+        <button onclick="closeRosterModal()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5 flex-1">
+        <!-- Add Person Form -->
+        <form onsubmit="addParticipant(event)" class="bg-black/30 p-4 rounded-2xl border border-white/10 space-y-3">
+          <div class="text-xs font-bold uppercase tracking-wider text-yellow-300">+ Add Participant</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input id="new-person-name" type="text" required placeholder="Full Name or Nickname" class="bg-slate-900/90 border border-white/20 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-yellow-400" />
+            <input id="new-person-url" type="url" placeholder="Photo URL (optional)" class="bg-slate-900/90 border border-white/20 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-yellow-400" />
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <label class="cursor-pointer inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold border border-white/15 transition">
+              📷 Upload Photo (Auto-Cropped)
+              <input id="new-person-file" type="file" accept="image/*" class="hidden" onchange="previewUploadLabel(this)" />
+            </label>
+            <span id="upload-file-status" class="text-xs opacity-75">No file chosen (generates monogram if blank)</span>
+            <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-yellow-400 text-slate-950 hover:bg-yellow-300 transition">
+              Add to Pool
+            </button>
+          </div>
+        </form>
+
+        <!-- Organizer Controls Toggle -->
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-white/5 px-4 py-2.5 rounded-xl border border-white/10">
+          <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+            <input id="organizer-unlock-toggle" type="checkbox" onchange="renderRosterList()" class="rounded accent-yellow-400" />
+            <span>🛡️ Show Organizer Unlock Controls (Reset individual 1-spin locks)</span>
+          </label>
+          <button onclick="resetAllSpins()" class="text-xs text-rose-300 hover:text-rose-200 underline font-semibold">
+            Reset Entire Draw
+          </button>
+        </div>
+
+        <!-- Participant List -->
+        <div id="roster-list" class="space-y-2.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOMIZE DESIGN & TEXTS STUDIO MODAL -->
+  <div id="customize-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="themed-card max-w-3xl w-full max-h-[90vh] flex flex-col border border-yellow-400/40">
+      <div class="p-5 border-b border-white/15 flex items-center justify-between">
+        <div>
+          <h3 class="font-display text-2xl font-bold text-yellow-300">🎨 Customize Design &amp; Texts Studio</h3>
+          <p class="text-xs opacity-80">Live preview updates immediately. Save to sync your theme across everyone's shared link.</p>
+        </div>
+        <button onclick="closeCustomizeModal()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <!-- Studio Tabs -->
+      <div class="flex border-b border-white/15 px-5 gap-4 text-xs font-bold">
+        <button onclick="switchStudioTab('presets')" id="tab-btn-presets" class="py-3 border-b-2 border-yellow-400 text-yellow-300">✨ Theme Presets</button>
+        <button onclick="switchStudioTab('texts')" id="tab-btn-texts" class="py-3 border-b-2 border-transparent opacity-70 hover:opacity-100">✏️ Texts &amp; Labels</button>
+        <button onclick="switchStudioTab('visuals')" id="tab-btn-visuals" class="py-3 border-b-2 border-transparent opacity-70 hover:opacity-100">🎛️ Colors, Fonts &amp; Style</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto flex-1 space-y-5 text-sm">
+        <!-- TAB 1: PRESETS -->
+        <div id="studio-tab-presets" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button onclick="applyPreset('classic')" class="p-4 rounded-2xl bg-gradient-to-r from-red-900 to-green-900 border border-yellow-400/50 text-left hover:scale-[1.01] transition">
+            <div class="font-display font-bold text-yellow-300">🎄 Classic Festive Red &amp; Gold</div>
+            <div class="text-xs opacity-80 mt-1">Traditional holiday crimson, pine green &amp; warm gold lights.</div>
+          </button>
+          <button onclick="applyPreset('winter')" class="p-4 rounded-2xl bg-gradient-to-r from-sky-900 to-indigo-950 border border-sky-300/50 text-left hover:scale-[1.01] transition">
+            <div class="font-display font-bold text-sky-200">❄️ Winter Wonderland</div>
+            <div class="text-xs opacity-80 mt-1">Frosted glacier blues, silver accents &amp; crisp snowfall.</div>
+          </button>
+          <button onclick="applyPreset('velvet')" class="p-4 rounded-2xl bg-gradient-to-r from-slate-950 to-zinc-900 border border-amber-400/50 text-left hover:scale-[1.01] transition">
+            <div class="font-display font-bold text-amber-300">✨ Midnight Velvet &amp; Gold</div>
+            <div class="text-xs opacity-80 mt-1">Luxury black-tie gala palette with champagne gold trim.</div>
+          </button>
+          <button onclick="applyPreset('candycane')" class="p-4 rounded-2xl bg-gradient-to-r from-rose-700 to-teal-800 border border-pink-300/50 text-left hover:scale-[1.01] transition">
+            <div class="font-display font-bold text-pink-100">🍬 Candy Cane &amp; Mint</div>
+            <div class="text-xs opacity-80 mt-1">Playful peppermint pink, bright red &amp; spearmint green.</div>
+          </button>
+          <button onclick="applyPreset('gingerbread')" class="p-4 rounded-2xl bg-gradient-to-r from-amber-900 to-stone-900 border border-orange-300/50 text-left hover:scale-[1.01] transition">
+            <div class="font-display font-bold text-orange-200">🍪 Cozy Gingerbread &amp; Pine</div>
+            <div class="text-xs opacity-80 mt-1">Warm cinnamon brown, wood-grain cabinet &amp; cream highlights.</div>
+          </button>
+          <button onclick="applyPreset('neon')" class="p-4 rounded-2xl bg-gradient-to-r from-fuchsia-950 to-violet-950 border border-cyan-400/50 text-left hover:scale-[1.01] transition">
+            <div class="font-display font-bold text-cyan-300">🕹️ Retro Neon Arcade</div>
+            <div class="text-xs opacity-80 mt-1">Electric synthwave magenta, cyan glow &amp; arcade cabinet vibes.</div>
+          </button>
+        </div>
+
+        <!-- TAB 2: TEXTS -->
+        <div id="studio-tab-texts" class="hidden space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold mb-1">Top Badge Text</label>
+              <input id="cfg-badge" oninput="liveUpdateConfig()" type="text" class="w-full bg-slate-900 border border-white/20 rounded-xl px-3 py-2 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">Main Party Title</label>
+              <input id="cfg-title" oninput="liveUpdateConfig()" type="text" class="w-full bg-slate-900 border border-white/20 rounded-xl px-3 py-2 text-xs" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Subtitle / Tagline</label>
+            <input id="cfg-tagline" oninput="liveUpdateConfig()" type="text" class="w-full bg-slate-900 border border-white/20 rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold mb-1">Slot Marquee Banner</label>
+              <input id="cfg-marquee" oninput="liveUpdateConfig()" type="text" class="w-full bg-slate-900 border border-white/20 rounded-xl px-3 py-2 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">Step 1 Selector Label</label>
+              <input id="cfg-step1" oninput="liveUpdateConfig()" type="text" class="w-full bg-slate-900 border border-white/20 rounded-xl px-3 py-2 text-xs" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold mb-1">Spin Button Label</label>
+              <input id="cfg-spin-btn" oninput="liveUpdateConfig()" type="text" class="w-full bg-slate-900 border border-white/20 rounded-xl px-3 py-2 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">Reveal Modal Headline</label>
+              <input id="cfg-reveal-heading" oninput="liveUpdateConfig()" type="text" class="w-full bg-slate-900 border border-white/20 rounded-xl px-3 py-2 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">Copy Link Button Text</label>
+              <input id="cfg-copy-btn" oninput="liveUpdateConfig()" type="text" class="w-full bg-slate-900 border border-white/20 rounded-xl px-3 py-2 text-xs" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold mb-1">Party Budget &amp; Gift Rules Note</label>
+            <textarea id="cfg-rules" oninput="liveUpdateConfig()" rows="2" class="w-full bg-slate-900 border border-white/20 rounded-xl px-3 py-2 text-xs"></textarea>
+          </div>
+        </div>
+
+        <!-- TAB 3: VISUALS -->
+        <div id="studio-tab-visuals" class="hidden space-y-4">
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold mb-1">Bg Top</label>
+              <input id="cfg-bg1" oninput="liveUpdateConfig()" type="color" class="w-full h-9 rounded cursor-pointer bg-transparent" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold mb-1">Bg Bottom</label>
+              <input id="cfg-bg2" oninput="liveUpdateConfig()" type="color" class="w-full h-9 rounded cursor-pointer bg-transparent" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold mb-1">Accent / Gold</label>
+              <input id="cfg-accent" oninput="liveUpdateConfig()" type="color" class="w-full h-9 rounded cursor-pointer bg-transparent" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold mb-1">Machine Frame</label>
+              <input id="cfg-machine" oninput="liveUpdateConfig()" type="color" class="w-full h-9 rounded cursor-pointer bg-transparent" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold mb-1">Text Color</label>
+              <input id="cfg-text" oninput="liveUpdateConfig()" type="color" class="w-full h-9 rounded cursor-pointer bg-transparent" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold mb-1">Font Pairing</label>
+              <select id="cfg-font" onchange="liveUpdateConfig()" class="w-full bg-slate-900 border border-white/20 rounded-xl px-3 py-2 text-xs">
+                <option value="festive">Playful Festive (Fredoka + Plus Jakarta Sans)</option>
+                <option value="editorial">Luxury Editorial (Playfair Display + Inter)</option>
+                <option value="arcade">Retro Arcade (Bungee + Space Grotesk)</option>
+                <option value="modern">Clean Modern (Montserrat + Open Sans)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">Slot Cabinet Finish</label>
+              <select id="cfg-cabinet" onchange="liveUpdateConfig()" class="w-full bg-slate-900 border border-white/20 rounded-xl px-3 py-2 text-xs">
+                <option value="cabinet-glossy">Glossy Metallic</option>
+                <option value="cabinet-matte">Matte Velvet</option>
+                <option value="cabinet-glass">Frosted Glass</option>
+                <option value="cabinet-wood">Cozy Wood Grain</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">Avatar Frame Shape</label>
+              <select id="cfg-avatar-shape" onchange="liveUpdateConfig()" class="w-full bg-slate-900 border border-white/20 rounded-xl px-3 py-2 text-xs">
+                <option value="avatar-circle">Classic Circle</option>
+                <option value="avatar-rounded">Rounded Square</option>
+                <option value="avatar-hex">Festive Hexagon</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">Background Atmosphere</label>
+              <select id="cfg-pattern" onchange="liveUpdateConfig()" class="w-full bg-slate-900 border border-white/20 rounded-xl px-3 py-2 text-xs">
+                <option value="bg-pattern-snow">Falling Snowflakes</option>
+                <option value="bg-pattern-bokeh">Warm Holiday Bokeh</option>
+                <option value="bg-pattern-dots">Polka Confetti</option>
+                <option value="">Clean Minimal Gradient</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/10">
+            <div>
+              <label class="block text-xs font-bold mb-1">Custom Party / Family Logo</label>
+              <input type="file" accept="image/*" onchange="handleLogoUpload(this)" class="text-xs" />
+            </div>
+            <button onclick="clearCustomLogo()" class="text-xs text-rose-300 underline">Remove Logo</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 bg-black/25">
+        <div class="flex gap-2">
+          <button onclick="exportThemeJSON()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20">Export JSON</button>
+          <label class="px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 cursor-pointer">
+            Import JSON
+            <input type="file" accept=".json" onchange="importThemeJSON(this)" class="hidden" />
+          </label>
+        </div>
+        <button onclick="saveAndSyncDesign()" class="px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-yellow-400 text-slate-950 hover:bg-yellow-300 shadow-lg">
+          💾 Save &amp; Sync Design
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-950 text-white border border-yellow-400/60 px-5 py-3 rounded-full text-xs sm:text-sm font-semibold shadow-2xl">
+    Copied!
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
+
+    // Optional: Paste your Firebase web app config object here to enable live cloud sync.
+    // Leave as null to run immediately in Local / Link Mode without waiting.
+    const CUSTOM_FIREBASE_CONFIG = null;
+
+    // Determine Room ID from URL (?room=...)
+    const urlParams = new URLSearchParams(window.location.search);
+    let roomId = urlParams.get("room");
+    if (!roomId) {
+      roomId = "xmas-" + Math.random().toString(36).substring(2, 8);
+      const newUrl = new URL(window.location.href);
+      newUrl.searchParams.set("room", roomId);
+      window.history.replaceState({}, "", newUrl.toString());
+    }
+    document.getElementById("room-code-badge").textContent = roomId.toUpperCase();
+
+    // Default Theme & Texts
+    const DEFAULT_THEME = {
+      badge: "It's Gift Time",
+      title: "THE SPIRIT OF CHRISTMAS IS HERE!",
+      tagline: "Spin!",
+      marquee: "★ SPIN ME RIGHT ROUND, BABY ★",
+      step1: "Who is spinning right now?",
+      spinBtn: "PULL LEVER TO SPIN",
+      revealHeading: "DUN DUN DUN...",
+      copyBtn: "Copy Link for Next Person",
+      rules: "🎁 Budget: ₱300",
+      bg1: "#7f1d1d",
+      bg2: "#14532d",
+      accent: "#facc15",
+      machine: "#b91c1c",
+      text: "#ffffff",
+      font: "festive",
+      cabinet: "cabinet-glossy",
+      avatarShape: "avatar-circle",
+      pattern: "bg-pattern-snow",
+      logo: ""
+    };
+
+    // Starter Sample Pool
+    function generateAvatarDataUrl(name, bg = "#dc2626") {
+      const initials = name.trim().split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase() || "?";
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200">
+        <rect width="200" height="200" fill="${bg}"/>
+        <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="78" font-weight="bold">${initials}</text>
+      </svg>`;
+      return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+    }
+
+    const STARTER_PARTICIPANTS = [
+      { id: "p1", name: "Joevil", photo: generateAvatarDataUrl("Joevil", "#dc2626"), drawn: false, hasSpun: false },
+      { id: "p2", name: "Prince", photo: generateAvatarDataUrl("Prince", "#16a34a"), drawn: false, hasSpun: false },
+      { id: "p3", name: "Elisha", photo: generateAvatarDataUrl("Elisha", "#d97706"), drawn: false, hasSpun: false },
+      { id: "p4", name: "Aura", photo: generateAvatarDataUrl("Aura", "#2563eb"), drawn: false, hasSpun: false }
+    ];
+
+    // App State
+    let appState = {
+      participants: [...STARTER_PARTICIPANTS],
+      theme: { ...DEFAULT_THEME }
+    };
+
+    let db = null;
+    let roomRef = null;
+    let isSpinning = false;
+    let soundEnabled = true;
+
+    // Check URL Hash for Offline Fallback Payload (#state=...)
+    function loadFromUrlHashIfPresent() {
+      if (window.location.hash && window.location.hash.startsWith("#state=")) {
+        try {
+          const encoded = window.location.hash.slice(7);
+          const decoded = JSON.parse(decodeURIComponent(atob(encoded)));
+          if (decoded.participants) appState.participants = decoded.participants;
+          if (decoded.theme) appState.theme = { ...DEFAULT_THEME, ...decoded.theme };
+          return true;
+        } catch (e) {
+          console.warn("Could not parse hash state:", e);
+        }
+      }
+      return false;
+    }
+
+    // Initialize Cloud Sync or Local Storage with a 4-second hang guard
+    async function initStorage() {
+      const hasHashState = loadFromUrlHashIfPresent();
+      const firebaseConfig = (typeof CUSTOM_FIREBASE_CONFIG !== "undefined" && CUSTOM_FIREBASE_CONFIG)
+        ? CUSTOM_FIREBASE_CONFIG
+        : (typeof __firebase_config !== "undefined" ? JSON.parse(__firebase_config) : null);
+
+      if (firebaseConfig && firebaseConfig.databaseURL) {
+        let connected = false;
+        const timeoutId = setTimeout(() => {
+          if (!connected) {
+            fallbackLocalInit(hasHashState, "Local / Link Mode (Firebase Timed Out)");
+          }
+        }, 4000);
+
+        try {
+          const app = initializeApp(firebaseConfig);
+          db = getDatabase(app);
+          roomRef = ref(db, `rooms/${roomId}`);
+          onValue(roomRef, (snapshot) => {
+            connected = true;
+            clearTimeout(timeoutId);
+            const val = snapshot.val();
+            if (val) {
+              appState.participants = val.participants || [];
+              appState.theme = { ...DEFAULT_THEME, ...(val.theme || {}) };
+            } else {
+              set(roomRef, appState);
+            }
+            updateSyncBadge("Live Cloud Sync", "bg-emerald-400");
+            renderAll();
+          }, (err) => {
+            connected = true;
+            clearTimeout(timeoutId);
+            console.warn("Firebase read fallback:", err);
+            fallbackLocalInit(hasHashState);
+          });
+          return;
+        } catch (e) {
+          connected = true;
+          clearTimeout(timeoutId);
+          console.warn("Firebase init error:", e);
+        }
+      }
+
+      fallbackLocalInit(hasHashState);
+    }
+
+    function fallbackLocalInit(hasHashState = false, label = "Local / Link Mode") {
+      const localKey = `monito_room_${roomId}`;
+      if (!hasHashState) {
+        const saved = localStorage.getItem(localKey);
+        if (saved) {
+          try {
+            const parsed = JSON.parse(saved);
+            appState.participants = parsed.participants || appState.participants;
+            appState.theme = { ...DEFAULT_THEME, ...(parsed.theme || {}) };
+          } catch (e) {}
+        }
+      }
+      updateSyncBadge(label, "bg-sky-400");
+      renderAll();
+    }
+
+    function persistState() {
+      localStorage.setItem(`monito_room_${roomId}`, JSON.stringify(appState));
+      if (roomRef) {
+        set(roomRef, appState).catch(err => console.warn("Sync write error:", err));
+      }
+    }
+
+    function updateSyncBadge(text, colorClass) {
+      document.getElementById("sync-status-text").textContent = text;
+      const dot = document.getElementById("sync-dot");
+      dot.className = `w-2.5 h-2.5 rounded-full ${colorClass}`;
+    }
+
+    // Web Audio Sound Synthesizer
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playTickSound() {
+      if (!soundEnabled) return;
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(520, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(140, audioCtx.currentTime + 0.04);
+      gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.045);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.05);
+    }
+
+    function playWinChime() {
+      if (!soundEnabled) return;
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.11);
+        gain.gain.setValueAtTime(0.2, audioCtx.currentTime + idx * 0.11);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + idx * 0.11 + 0.45);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + idx * 0.11);
+        osc.stop(audioCtx.currentTime + idx * 0.11 + 0.46);
+      });
+    }
+
+    window.toggleSound = () => {
+      soundEnabled = !soundEnabled;
+      document.getElementById("sound-icon").textContent = soundEnabled ? "🔊" : "🔇";
+      document.getElementById("sound-label").textContent = soundEnabled ? "Sound On" : "Muted";
+    };
+
+    // Rendering Functions
+    function renderAll() {
+      applyThemeToDOM(appState.theme);
+      checkDeviceLockAndRenderStep1();
+      renderRosterList();
+      updateStats();
+    }
+
+    function updateStats() {
+      const remaining = appState.participants.filter(p => !p.drawn).length;
+      const spun = appState.participants.filter(p => p.hasSpun).length;
+      document.getElementById("stat-remaining").textContent = remaining;
+      document.getElementById("stat-spun").textContent = spun;
+      document.getElementById("roster-count-badge").textContent = appState.participants.length;
+    }
+
+    function checkDeviceLockAndRenderStep1() {
+      const lockKey = `monito_spun_${roomId}`;
+      const localLockRaw = localStorage.getItem(lockKey);
+      let lockData = null;
+      if (localLockRaw) {
+        try { lockData = JSON.parse(localLockRaw); } catch (e) {}
+      }
+
+      if (lockData && lockData.spinnerId) {
+        const spinnerObj = appState.participants.find(p => p.id === lockData.spinnerId);
+        if (spinnerObj && spinnerObj.hasSpun) {
+          document.getElementById("spinner-select-view").classList.add("hidden");
+          document.getElementById("spinner-locked-view").classList.remove("hidden");
+          document.getElementById("locked-spinner-name").textContent = spinnerObj.name;
+          document.getElementById("btn-spin").disabled = true;
+          document.getElementById("spin-helper-text").textContent = "Your 1 spin for this party room has already been used.";
+          renderIdleReel([]);
+          return;
+        } else {
+          localStorage.removeItem(lockKey);
+        }
+      }
+
+      document.getElementById("spinner-select-view").classList.remove("hidden");
+      document.getElementById("spinner-locked-view").classList.add("hidden");
+
+      const select = document.getElementById("spinner-select");
+      const currentVal = select.value;
+      select.innerHTML = `<option value="">-- Select your name to unlock the machine --</option>`;
+
+      appState.participants.forEach(p => {
+        const opt = document.createElement("option");
+        opt.value = p.id;
+        if (p.hasSpun) {
+          opt.disabled = true;
+          opt.textContent = `🔒 ${p.name} — ✓ Already Spun — Locked`;
+        } else {
+          opt.textContent = `🎄 ${p.name}`;
+        }
+        select.appendChild(opt);
+      });
+
+      if (currentVal && appState.participants.some(p => p.id === currentVal && !p.hasSpun)) {
+        select.value = currentVal;
+      }
+      handleSpinnerChange();
+    }
+
+    window.handleSpinnerChange = () => {
+      if (isSpinning) return;
+      const spinnerId = document.getElementById("spinner-select").value;
+      const btnSpin = document.getElementById("btn-spin");
+      const helper = document.getElementById("spin-helper-text");
+
+      if (!spinnerId) {
+        btnSpin.disabled = true;
+        helper.textContent = "Choose your name in Step 1 first.";
+        renderIdleReel([]);
+        return;
+      }
+
+      const eligible = getEligiblePool(spinnerId);
+      renderIdleReel(eligible);
+
+      if (eligible.length === 0) {
+        btnSpin.disabled = true;
+        helper.textContent = "No eligible recipients left in the pool for you to draw!";
+      } else {
+        btnSpin.disabled = false;
+        helper.textContent = `Ready! ${eligible.length} eligible gift recipient${eligible.length > 1 ? "s" : ""} loaded in the reel.`;
+      }
+    };
+
+    function getEligiblePool(spinnerId) {
+      return appState.participants.filter(p => !p.drawn && p.id !== spinnerId);
+    }
+
+    function renderIdleReel(eligible) {
+      const strip = document.getElementById("reel-strip");
+      strip.style.transition = "none";
+      strip.style.transform = "translateY(0px)";
+
+      if (!eligible || eligible.length === 0) {
+        strip.innerHTML = `
+          <div class="h-[250px] flex flex-col items-center justify-center text-slate-800 px-4 text-center">
+            <span class="text-4xl mb-2">🎁</span>
+            <p class="font-display font-bold text-lg">Select your name above to load the reel</p>
+          </div>`;
+        return;
+      }
+
+      const previewList = [eligible[eligible.length - 1], ...eligible, eligible[0]];
+      strip.innerHTML = previewList.map(p => createReelItemHTML(p)).join("");
+      strip.style.transform = "translateY(-40px)";
+    }
+
+    function createReelItemHTML(person) {
+      const shape = appState.theme.avatarShape || "avatar-circle";
+      return `
+        <div class="h-[110px] w-full flex items-center justify-center gap-4 px-6 shrink-0">
+          <img src="${person.photo}" alt="${person.name}" class="w-20 h-20 object-cover border-4 border-slate-900 shadow-md ${shape}" />
+          <span class="font-display text-2xl sm:text-3xl font-bold text-slate-900 truncate max-w-[220px]">${person.name}</span>
+        </div>
+      `;
+    }
+
+    // Slot Machine Spin Physics & Lock Execution
+    window.triggerSpin = () => {
+      if (isSpinning) return;
+      const spinnerId = document.getElementById("spinner-select").value;
+      if (!spinnerId) return;
+
+      const spinner = appState.participants.find(p => p.id === spinnerId);
+      if (!spinner || spinner.hasSpun) {
+        showToast("You have already used your 1 spin!");
+        return;
+      }
+
+      const eligible = getEligiblePool(spinnerId);
+      if (eligible.length === 0) return;
+
+      isSpinning = true;
+      document.getElementById("btn-spin").disabled = true;
+      document.getElementById("spinner-select").disabled = true;
+
+      const lever = document.getElementById("slot-lever");
+      if (lever) {
+        lever.classList.add("lever-pulled");
+        setTimeout(() => lever.classList.remove("lever-pulled"), 450);
+      }
+
+      const array = new Uint32Array(1);
+      window.crypto.getRandomValues(array);
+      const winnerIndex = array[0] % eligible.length;
+      const winner = eligible[winnerIndex];
+
+      const totalItems = 32;
+      const targetIndex = 29;
+      const stripItems = [];
+      for (let i = 0; i < totalItems; i++) {
+        if (i === targetIndex) {
+          stripItems.push(winner);
+        } else {
+          stripItems.push(eligible[i % eligible.length]);
+        }
+      }
+
+      const strip = document.getElementById("reel-strip");
+      strip.style.transition = "none";
+      strip.style.transform = "translateY(0px)";
+      strip.innerHTML = stripItems.map(p => createReelItemHTML(p)).join("");
+
+      void strip.offsetHeight;
+
+      const finalY = -(targetIndex * 110 - 70);
+      const durationMs = 4200;
+
+      let lastTickStep = 0;
+      const startTime = performance.now();
+      function tickLoop(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / durationMs, 1);
+        const eased = 1 - Math.pow(1 - progress, 4);
+        const currentStep = Math.floor(eased * targetIndex);
+        if (currentStep > lastTickStep) {
+          lastTickStep = currentStep;
+          playTickSound();
+        }
+        if (progress < 1) {
+          requestAnimationFrame(tickLoop);
+        }
+      }
+      requestAnimationFrame(tickLoop);
+
+      strip.style.transition = `transform ${durationMs}ms cubic-bezier(0.12, 0.88, 0.22, 1)`;
+      strip.style.transform = `translateY(${finalY}px)`;
+
+      setTimeout(() => {
+        appState.participants = appState.participants.map(p => {
+          if (p.id === winner.id) return { ...p, drawn: true };
+          if (p.id === spinner.id) return { ...p, hasSpun: true };
+          return p;
+        });
+
+        localStorage.setItem(`monito_spun_${roomId}`, JSON.stringify({
+          spinnerId: spinner.id,
+          recipientId: winner.id
+        }));
+
+        persistState();
+        playWinChime();
+        if (typeof confetti === "function") {
+          confetti({ particleCount: 110, spread: 75, origin: { y: 0.6 } });
+        }
+
+        const shape = appState.theme.avatarShape || "avatar-circle";
+        const revealAvatar = document.getElementById("reveal-avatar");
+        revealAvatar.src = winner.photo;
+        revealAvatar.className = `w-32 h-32 object-cover border-4 border-yellow-400 shadow-2xl ${shape}`;
+        document.getElementById("reveal-name").textContent = winner.name;
+        document.getElementById("reveal-name-inline").textContent = winner.name;
+
+        const modal = document.getElementById("reveal-modal");
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+
+        isSpinning = false;
+        document.getElementById("spinner-select").disabled = false;
+        renderAll();
+      }, durationMs + 150);
+    };
+
+    window.closeRevealModal = () => {
+      const modal = document.getElementById("reveal-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    };
+
+    // Private Peek Controls
+    window.revealPrivatePeek = () => {
+      const lockRaw = localStorage.getItem(`monito_spun_${roomId}`);
+      if (!lockRaw) return;
+      const { recipientId } = JSON.parse(lockRaw);
+      const recipient = appState.participants.find(p => p.id === recipientId);
+      if (!recipient) return;
+
+      const shape = appState.theme.avatarShape || "avatar-circle";
+      const img = document.getElementById("peek-avatar");
+      img.src = recipient.photo;
+      img.className = `w-16 h-16 mx-auto object-cover border-2 border-yellow-400 ${shape} mb-2`;
+      document.getElementById("peek-name").textContent = recipient.name;
+      document.getElementById("private-peek-box").classList.remove("hidden");
+      document.getElementById("btn-peek-toggle").classList.add("hidden");
+    };
+
+    window.hidePrivatePeek = () => {
+      document.getElementById("private-peek-box").classList.add("hidden");
+      document.getElementById("btn-peek-toggle").classList.remove("hidden");
+    };
+
+    // Roster Management
+    window.openRosterModal = () => {
+      renderRosterList();
+      const modal = document.getElementById("roster-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    };
+
+    window.closeRosterModal = () => {
+      const modal = document.getElementById("roster-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    };
+
+    window.previewUploadLabel = (input) => {
+      const status = document.getElementById("upload-file-status");
+      status.textContent = input.files && input.files[0] ? `Selected: ${input.files[0].name}` : "No file chosen";
+    };
+
+    function compressImageFile(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            canvas.width = 200;
+            canvas.height = 200;
+            const ctx = canvas.getContext("2d");
+            const size = Math.min(img.width, img.height);
+            const sx = (img.width - size) / 2;
+            const sy = (img.height - size) / 2;
+            ctx.drawImage(img, sx, sy, size, size, 0, 0, 200, 200);
+            resolve(canvas.toDataURL("image/jpeg", 0.8));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    window.addParticipant = async (e) => {
+      e.preventDefault();
+      const nameInput = document.getElementById("new-person-name");
+      const urlInput = document.getElementById("new-person-url");
+      const fileInput = document.getElementById("new-person-file");
+
+      const name = nameInput.value.trim();
+      if (!name) return;
+
+      let photo = urlInput.value.trim();
+      if (fileInput.files && fileInput.files[0]) {
+        photo = await compressImageFile(fileInput.files[0]);
+      } else if (!photo) {
+        const colors = ["#dc2626", "#16a34a", "#d97706", "#2563eb", "#7c3aed", "#db2777"];
+        const color = colors[appState.participants.length % colors.length];
+        photo = generateAvatarDataUrl(name, color);
+      }
+
+      appState.participants.push({
+        id: "p-" + Date.now() + "-" + Math.random().toString(36).substring(2, 5),
+        name,
+        photo,
+        drawn: false,
+        hasSpun: false
+      });
+
+      nameInput.value = "";
+      urlInput.value = "";
+      fileInput.value = "";
+      document.getElementById("upload-file-status").textContent = "No file chosen (generates monogram if blank)";
+
+      persistState();
+      renderAll();
+      showToast(`Added ${name} to the pool!`);
+    };
+
+    window.removeParticipant = (id) => {
+      appState.participants = appState.participants.filter(p => p.id !== id);
+      persistState();
+      renderAll();
+    };
+
+    window.unlockParticipantSpin = (id) => {
+      appState.participants = appState.participants.map(p => p.id === id ? { ...p, hasSpun: false } : p);
+      persistState();
+      renderAll();
+      showToast("Participant spin unlocked!");
+    };
+
+    window.resetAllSpins = () => {
+      if (!confirm("Reset all drawn recipients and 1-spin locks for everyone?")) return;
+      appState.participants = appState.participants.map(p => ({ ...p, drawn: false, hasSpun: false }));
+      localStorage.removeItem(`monito_spun_${roomId}`);
+      persistState();
+      renderAll();
+      showToast("Entire draw has been reset!");
+    };
+
+    window.renderRosterList = () => {
+      const list = document.getElementById("roster-list");
+      const showUnlocks = document.getElementById("organizer-unlock-toggle").checked;
+      const shape = appState.theme.avatarShape || "avatar-circle";
+
+      if (appState.participants.length === 0) {
+        list.innerHTML = `<p class="text-center text-xs opacity-70 py-6">No participants yet. Add people above!</p>`;
+        return;
+      }
+
+      list.innerHTML = appState.participants.map(p => `
+        <div class="flex items-center justify-between gap-3 bg-white/5 px-3.5 py-2.5 rounded-xl border border-white/10">
+          <div class="flex items-center gap-3 min-w-0">
+            <img src="${p.photo}" alt="${p.name}" class="w-10 h-10 object-cover border border-white/30 ${shape} shrink-0" />
+            <div class="truncate">
+              <div class="font-bold text-sm truncate">${p.name}</div>
+              <div class="flex flex-wrap gap-1.5 mt-0.5 text-[10px] font-bold">
+                ${p.drawn
+                  ? `<span class="px-2 py-0.5 rounded bg-rose-500/25 text-rose-200">🎁 Already Drawn</span>`
+                  : `<span class="px-2 py-0.5 rounded bg-emerald-500/25 text-emerald-200">✨ In Pool</span>`}
+                ${p.hasSpun
+                  ? `<span class="px-2 py-0.5 rounded bg-amber-500/25 text-amber-200">🔒 Spin Used</span>`
+                  : `<span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-200">⏳ Hasn't Spun</span>`}
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            ${showUnlocks && p.hasSpun ? `
+              <button onclick="unlockParticipantSpin('${p.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-400 text-slate-950 hover:bg-amber-300">
+                🔓 Unlock Spin
+              </button>
+            ` : ""}
+            <button onclick="removeParticipant('${p.id}')" class="px-2.5 py-1 rounded-lg text-xs bg-rose-500/20 hover:bg-rose-500/40 text-rose-200">
+              Remove
+            </button>
+          </div>
+        </div>
+      `).join("");
+    };
+
+    // Share Link Helpers
+    window.copyShareLink = () => {
+      const shareUrl = new URL(window.location.href);
+      shareUrl.hash = "";
+      shareUrl.searchParams.set("room", roomId);
+      navigator.clipboard.writeText(shareUrl.toString()).then(() => {
+        showToast("🔗 Room link copied! Paste it in your group chat.");
+      });
+    };
+
+    window.copyOfflineFallbackLink = () => {
+      const payload = btoa(encodeURIComponent(JSON.stringify(appState)));
+      const shareUrl = new URL(window.location.href);
+      shareUrl.searchParams.set("room", roomId);
+      shareUrl.hash = `state=${payload}`;
+      navigator.clipboard.writeText(shareUrl.toString()).then(() => {
+        showToast("📦 Offline state link copied! Includes current pool & theme.");
+      });
+    };
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toast.classList.add("hidden"), 3200);
+    }
+
+    // =========================================================================
+    // CUSTOMIZATION STUDIO LOGIC
+    // =========================================================================
+    const PRESETS = {
+      classic: { bg1: "#7f1d1d", bg2: "#14532d", accent: "#facc15", machine: "#b91c1c", text: "#ffffff", cabinet: "cabinet-glossy", pattern: "bg-pattern-snow" },
+      winter: { bg1: "#0c4a6e", bg2: "#1e1b4b", accent: "#7dd3fc", machine: "#0284c7", text: "#f0f9ff", cabinet: "cabinet-glass", pattern: "bg-pattern-snow" },
+      velvet: { bg1: "#09090b", bg2: "#27272a", accent: "#fbbf24", machine: "#18181b", text: "#fafafa", cabinet: "cabinet-matte", pattern: "bg-pattern-bokeh" },
+      candycane: { bg1: "#be123c", bg2: "#115e59", accent: "#fbcfe8", machine: "#e11d48", text: "#ffffff", cabinet: "cabinet-glossy", pattern: "bg-pattern-dots" },
+      gingerbread: { bg1: "#78350f", bg2: "#1c1917", accent: "#fed7aa", machine: "#92400e", text: "#fffbeb", cabinet: "cabinet-wood", pattern: "bg-pattern-snow" },
+      neon: { bg1: "#4a044e", bg2: "#1e1b4b", accent: "#22d3ee", machine: "#86198f", text: "#fdf4ff", cabinet: "cabinet-glass", pattern: "bg-pattern-dots" }
+    };
+
+    const FONT_MAP = {
+      festive: { display: "'Fredoka', sans-serif", body: "'Plus Jakarta Sans', sans-serif", url: "https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" },
+      editorial: { display: "'Playfair Display', serif", body: "'Inter', sans-serif", url: "https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" },
+      arcade: { display: "'Bungee', sans-serif", body: "'Space Grotesk', sans-serif", url: "https://fonts.googleapis.com/css2?family=Bungee&family=Space+Grotesk:wght@400;600;700&display=swap" },
+      modern: { display: "'Montserrat', sans-serif", body: "'Open Sans', sans-serif", url: "https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Open+Sans:wght@400;600;700&display=swap" }
+    };
+
+    window.openCustomizeModal = () => {
+      const t = appState.theme;
+      document.getElementById("cfg-badge").value = t.badge;
+      document.getElementById("cfg-title").value = t.title;
+      document.getElementById("cfg-tagline").value = t.tagline;
+      document.getElementById("cfg-marquee").value = t.marquee;
+      document.getElementById("cfg-step1").value = t.step1;
+      document.getElementById("cfg-spin-btn").value = t.spinBtn;
+      document.getElementById("cfg-reveal-heading").value = t.revealHeading;
+      document.getElementById("cfg-copy-btn").value = t.copyBtn;
+      document.getElementById("cfg-rules").value = t.rules;
+      document.getElementById("cfg-bg1").value = t.bg1;
+      document.getElementById("cfg-bg2").value = t.bg2;
+      document.getElementById("cfg-accent").value = t.accent;
+      document.getElementById("cfg-machine").value = t.machine;
+      document.getElementById("cfg-text").value = t.text;
+      document.getElementById("cfg-font").value = t.font;
+      document.getElementById("cfg-cabinet").value = t.cabinet;
+      document.getElementById("cfg-avatar-shape").value = t.avatarShape;
+      document.getElementById("cfg-pattern").value = t.pattern;
+
+      const modal = document.getElementById("customize-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    };
+
+    window.closeCustomizeModal = () => {
+      const modal = document.getElementById("customize-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    };
+
+    window.switchStudioTab = (tab) => {
+      ["presets", "texts", "visuals"].forEach(name => {
+        document.getElementById(`studio-tab-${name}`).classList.toggle("hidden", name !== tab);
+        const btn = document.getElementById(`tab-btn-${name}`);
+        if (name === tab) {
+          btn.classList.add("border-yellow-400", "text-yellow-300");
+          btn.classList.remove("border-transparent", "opacity-70");
+        } else {
+          btn.classList.remove("border-yellow-400", "text-yellow-300");
+          btn.classList.add("border-transparent", "opacity-70");
+        }
+      });
+    };
+
+    window.applyPreset = (key) => {
+      const p = PRESETS[key];
+      if (!p) return;
+      appState.theme = { ...appState.theme, ...p };
+      openCustomizeModal();
+      applyThemeToDOM(appState.theme);
+    };
+
+    window.liveUpdateConfig = () => {
+      appState.theme = {
+        ...appState.theme,
+        badge: document.getElementById("cfg-badge").value,
+        title: document.getElementById("cfg-title").value,
+        tagline: document.getElementById("cfg-tagline").value,
+        marquee: document.getElementById("cfg-marquee").value,
+        step1: document.getElementById("cfg-step1").value,
+        spinBtn: document.getElementById("cfg-spin-btn").value,
+        revealHeading: document.getElementById("cfg-reveal-heading").value,
+        copyBtn: document.getElementById("cfg-copy-btn").value,
+        rules: document.getElementById("cfg-rules").value,
+        bg1: document.getElementById("cfg-bg1").value,
+        bg2: document.getElementById("cfg-bg2").value,
+        accent: document.getElementById("cfg-accent").value,
+        machine: document.getElementById("cfg-machine").value,
+        text: document.getElementById("cfg-text").value,
+        font: document.getElementById("cfg-font").value,
+        cabinet: document.getElementById("cfg-cabinet").value,
+        avatarShape: document.getElementById("cfg-avatar-shape").value,
+        pattern: document.getElementById("cfg-pattern").value
+      };
+      applyThemeToDOM(appState.theme);
+    };
+
+    window.handleLogoUpload = async (input) => {
+      if (input.files && input.files[0]) {
+        appState.theme.logo = await compressImageFile(input.files[0]);
+        applyThemeToDOM(appState.theme);
+      }
+    };
+
+    window.clearCustomLogo = () => {
+      appState.theme.logo = "";
+      applyThemeToDOM(appState.theme);
+    };
+
+    window.saveAndSyncDesign = () => {
+      persistState();
+      closeCustomizeModal();
+      showToast("🎨 Custom theme & texts saved and synced!");
+    };
+
+    window.exportThemeJSON = () => {
+      const blob = new Blob([JSON.stringify(appState.theme, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "christmas-slot-theme.json";
+      a.click();
+    };
+
+    window.importThemeJSON = (input) => {
+      if (!input.files || !input.files[0]) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          appState.theme = { ...DEFAULT_THEME, ...imported };
+          openCustomizeModal();
+          applyThemeToDOM(appState.theme);
+          showToast("Theme JSON imported!");
+        } catch (err) {
+          showToast("Invalid JSON file.");
+        }
+      };
+      reader.readAsText(input.files[0]);
+    };
+
+    function applyThemeToDOM(t) {
+      const root = document.documentElement;
+      root.style.setProperty("--bg-primary", t.bg1);
+      root.style.setProperty("--bg-secondary", t.bg2);
+      root.style.setProperty("--accent-primary", t.accent);
+      root.style.setProperty("--machine-frame", t.machine);
+      root.style.setProperty("--text-primary", t.text);
+
+      const fontObj = FONT_MAP[t.font] || FONT_MAP.festive;
+      root.style.setProperty("--font-display", fontObj.display);
+      root.style.setProperty("--font-body", fontObj.body);
+      document.getElementById("google-fonts-link").href = fontObj.url;
+
+      document.body.className = `${t.pattern || ""} antialiased selection:bg-yellow-400 selection:text-slate-900`;
+
+      const cabinet = document.getElementById("slot-cabinet");
+      cabinet.className = `${t.cabinet || "cabinet-glossy"} p-5 sm:p-8 border-4 border-yellow-400/80 relative`;
+
+      document.getElementById("ui-badge").textContent = t.badge;
+      document.getElementById("ui-title").textContent = t.title;
+      document.getElementById("ui-tagline").textContent = t.tagline;
+      document.getElementById("ui-marquee").textContent = t.marquee;
+      document.getElementById("ui-step1-label").textContent = t.step1;
+      document.getElementById("ui-spin-btn").textContent = t.spinBtn;
+      document.getElementById("ui-reveal-heading").textContent = t.revealHeading;
+      document.getElementById("ui-rules-note").textContent = t.rules;
+      document.querySelectorAll(".ui-copy-btn-text").forEach(el => el.textContent = t.copyBtn);
+
+      const logoWrapper = document.getElementById("custom-logo-wrapper");
+      const logoImg = document.getElementById("custom-logo-img");
+      if (t.logo) {
+        logoImg.src = t.logo;
+        logoWrapper.classList.remove("hidden");
+      } else {
+        logoWrapper.classList.add("hidden");
+      }
+    }
+
+    // Boot
+    initStorage();
+  </script>
+</body>
+</html>
