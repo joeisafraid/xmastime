@@ -4,14 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>It's Gift Time!</title>
-  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
   <link id="google-fonts-link" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
   <style>
     :root {
-      --bg-primary: #7f1d1d;
-      --bg-secondary: #14532d;
-      --card-bg: rgba(15, 23, 42, 0.72);
+      --bg-primary: #991b1b;
+      --bg-secondary: #450a0a;
+      --card-bg: rgba(15, 23, 42, 0.78);
       --text-primary: #ffffff;
       --accent-primary: #facc15;
       --accent-secondary: #ef4444;
@@ -21,14 +20,29 @@
       --radius-scale: 24px;
     }
 
-    body {
-      font-family: var(--font-body);
-      color: var(--text-primary, #ffffff) !important;
-      background-color: #991b1b !important;
-      background-image: radial-gradient(circle at top, var(--bg-primary, #991b1b), var(--bg-secondary, #450a0a)) !important;
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
       min-height: 100vh;
       overflow-x: hidden;
-      transition: background 0.4s ease, color 0.3s ease;
+    }
+
+    body {
+      font-family: var(--font-body);
+      color: var(--text-primary);
+      background-color: var(--bg-primary);
+      background-image: radial-gradient(circle at top, var(--bg-primary), var(--bg-secondary));
+      background-attachment: fixed;
+      line-height: 1.5;
+    }
+
+    body ::selection {
+      background: #facc15;
+      color: #0f172a;
     }
 
     .font-display {
@@ -39,43 +53,395 @@
       background: var(--card-bg);
       backdrop-filter: blur(16px);
       border-radius: var(--radius-scale);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
     }
 
-    /* Slot Machine Cabinet Styles */
+    /* Layout Helpers */
+    .container-wide {
+      max-width: 1024px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    .container-main {
+      max-width: 896px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+    }
+
+    .container-narrow {
+      max-width: 672px;
+      margin: 0 auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .flex {
+      display: flex;
+    }
+
+    .flex-col {
+      flex-direction: column;
+    }
+
+    .flex-wrap {
+      flex-wrap: wrap;
+    }
+
+    .items-center {
+      align-items: center;
+    }
+
+    .justify-between {
+      justify-content: space-between;
+    }
+
+    .justify-center {
+      justify-content: center;
+    }
+
+    .gap-1 { gap: 4px; }
+    .gap-2 { gap: 8px; }
+    .gap-3 { gap: 12px; }
+    .gap-4 { gap: 16px; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+    }
+
+    .grid-5 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(95px, 1fr));
+      gap: 12px;
+    }
+
+    .text-center { text-align: center; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Buttons & Inputs */
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      transition: transform 0.15s ease, background-color 0.2s ease, opacity 0.2s ease;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .pill-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill-btn:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .accent-btn {
+      background: var(--accent-primary);
+      color: #0f172a;
+      font-weight: 700;
+      border-radius: 14px;
+      padding: 10px 18px;
+      font-size: 13px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+    }
+
+    .accent-btn:hover:not(:disabled) {
+      filter: brightness(1.05);
+    }
+
+    .field-input {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.9);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 14px;
+    }
+
+    .field-input:focus {
+      outline: 2px solid var(--accent-primary);
+      outline-offset: 1px;
+    }
+
+    /* Header & Hero */
+    .top-bar {
+      padding: 16px 0 8px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(0, 0, 0, 0.35);
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: #fbbf24;
+    }
+
+    .dot-emerald { background: #34d399; }
+    .dot-sky { background: #38bdf8; }
+    .dot-pulse { animation: pulseDot 1.4s infinite ease-in-out; }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .hero-logo {
+      height: 64px;
+      width: 64px;
+      object-fit: contain;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.1);
+      padding: 4px;
+      margin: 0 auto 12px;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      padding: 5px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      background: var(--accent-primary);
+      color: #0f172a;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-size: clamp(32px, 6vw, 56px);
+      font-weight: 700;
+      line-height: 1.08;
+      text-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .hero-tagline {
+      margin: 10px auto 0;
+      max-width: 560px;
+      font-size: 15px;
+      opacity: 0.92;
+    }
+
+    /* Step 1 Card */
+    .step-card {
+      padding: 22px;
+      margin-bottom: 24px;
+    }
+
+    .step-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent-primary);
+      margin-bottom: 6px;
+    }
+
+    .stats-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .stat-num {
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      opacity: 0.78;
+    }
+
+    .divider-v {
+      width: 1px;
+      height: 32px;
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .rule-hint {
+      font-size: 12px;
+      opacity: 0.8;
+      margin-top: 10px;
+    }
+
+    .locked-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #6ee7b7;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .peek-box {
+      margin: 16px auto 0;
+      max-width: 340px;
+      background: rgba(2, 6, 23, 0.92);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .peek-avatar {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 8px;
+      object-fit: cover;
+      border: 2px solid var(--accent-primary);
+    }
+
+    /* Slot Machine Cabinet */
+    .cabinet {
+      padding: 24px;
+      border: 4px solid rgba(250, 204, 21, 0.8);
+      border-radius: calc(var(--radius-scale) * 1.2);
+    }
+
     .cabinet-glossy {
       background: linear-gradient(145deg, var(--machine-frame), color-mix(in srgb, var(--machine-frame) 65%, #000));
       box-shadow: inset 0 2px 10px rgba(255,255,255,0.35), 0 25px 60px rgba(0,0,0,0.55);
     }
+
     .cabinet-matte {
       background: color-mix(in srgb, var(--machine-frame) 85%, #111);
       box-shadow: 0 25px 60px rgba(0,0,0,0.55);
     }
+
     .cabinet-glass {
-      background: rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.14);
       backdrop-filter: blur(22px);
       box-shadow: inset 0 1px 1px rgba(255,255,255,0.4), 0 25px 60px rgba(0,0,0,0.45);
     }
+
     .cabinet-wood {
       background: repeating-linear-gradient(45deg, #5c2d16, #5c2d16 12px, #4a220f 12px, #4a220f 24px);
       box-shadow: inset 0 2px 8px rgba(255,210,160,0.2), 0 25px 60px rgba(0,0,0,0.6);
     }
 
-    /* Avatar Shapes */
-    .avatar-circle { border-radius: 9999px; }
-    .avatar-rounded { border-radius: 18px; }
-    .avatar-hex { clip-path: polygon(25% 6%, 75% 6%, 100% 50%, 75% 94%, 25% 94%, 0% 50%); border-radius: 0; }
+    .bulbs-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 12px;
+      margin-bottom: 12px;
+    }
 
-    /* Reel Window */
+    .bulb {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      animation: bulbBlink 1.2s infinite ease-in-out;
+    }
+
+    .bulb:nth-child(even) {
+      animation-delay: 0.6s;
+    }
+
+    .bulb-yellow { background: #fde047; box-shadow: 0 0 10px #fde047; }
+    .bulb-red { background: #f87171; box-shadow: 0 0 10px #f87171; }
+    .bulb-green { background: #34d399; box-shadow: 0 0 10px #34d399; }
+
+    @keyframes bulbBlink {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.85); }
+    }
+
+    .marquee-banner {
+      background: rgba(2, 6, 23, 0.92);
+      border: 2px solid rgba(250, 204, 21, 0.72);
+      border-radius: 14px;
+      padding: 10px 16px;
+      text-align: center;
+      margin-bottom: 20px;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #fde047;
+    }
+
+    .reel-stage {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
     .reel-window {
       position: relative;
+      flex: 1;
       height: 250px;
       overflow: hidden;
       background: linear-gradient(180deg, #090d16 0%, #1e293b 22%, #ffffff 50%, #1e293b 78%, #090d16 100%);
       border-radius: calc(var(--radius-scale) * 0.75);
+      border: 4px solid #0f172a;
       box-shadow: inset 0 18px 28px rgba(0,0,0,0.85), inset 0 -18px 28px rgba(0,0,0,0.85);
     }
+
     .reel-pointer {
       position: absolute;
       top: 50%;
@@ -90,138 +456,380 @@
       z-index: 10;
     }
 
-    /* Lever */
+    .reel-strip {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      will-change: transform;
+    }
+
+    .reel-empty {
+      height: 250px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #1e293b;
+      padding: 0 16px;
+      text-align: center;
+    }
+
+    .reel-item {
+      height: 110px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 0 24px;
+      flex-shrink: 0;
+    }
+
+    .reel-item img {
+      width: 80px;
+      height: 80px;
+      object-fit: cover;
+      border: 4px solid #0f172a;
+    }
+
+    .reel-item span {
+      font-size: 28px;
+      font-weight: 700;
+      color: #0f172a;
+      max-width: 240px;
+    }
+
+    .lever-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      user-select: none;
+    }
+
+    .lever-track {
+      width: 16px;
+      height: 144px;
+      background: #0f172a;
+      border-radius: 999px;
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
     .lever-arm {
+      width: 10px;
+      height: 112px;
+      background: linear-gradient(to top, #94a3b8, #ffffff);
+      border-radius: 999px;
+      position: relative;
+      cursor: pointer;
       transform-origin: bottom center;
       transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
+
+    .lever-knob {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: #ef4444;
+      border: 2px solid #fde047;
+      position: absolute;
+      top: -16px;
+      left: -9px;
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.45);
+    }
+
     .lever-pulled {
       transform: rotateX(65deg) scaleY(0.65);
     }
 
-    /* Atmospheric Patterns */
+    .spin-cta-wrap {
+      margin-top: 24px;
+      text-align: center;
+    }
+
+    .spin-btn {
+      min-width: 260px;
+      padding: 16px 32px;
+      border-radius: 18px;
+      font-size: 22px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: var(--accent-primary);
+      color: #0f172a;
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.4);
+    }
+
+    .rules-note {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+      text-align: center;
+      font-size: 13px;
+      opacity: 0.92;
+    }
+
+    /* Footer Share Card */
+    .share-card {
+      margin-top: 24px;
+      padding: 16px;
+    }
+
+    .emerald-btn {
+      background: #10b981;
+      color: #022c22;
+      font-weight: 700;
+      border-radius: 12px;
+      padding: 9px 16px;
+      font-size: 12px;
+    }
+
+    .emerald-btn:hover {
+      background: #34d399;
+    }
+
+    /* Avatar Shapes */
+    .avatar-circle { border-radius: 9999px; }
+    .avatar-rounded { border-radius: 18px; }
+    .avatar-hex { clip-path: polygon(25% 6%, 75% 6%, 100% 50%, 75% 94%, 25% 94%, 0% 50%); border-radius: 0; }
+
+    /* Patterns */
     .bg-pattern-snow {
       background-image: radial-gradient(rgba(255,255,255,0.22) 1.5px, transparent 1.5px), radial-gradient(rgba(255,255,255,0.14) 1px, transparent 1px);
       background-size: 60px 60px, 35px 35px;
       background-position: 0 0, 17px 17px;
     }
+
     .bg-pattern-dots {
-      background-image: radial-gradient(rgba(255,255,255,0.12) 2px, transparent 2px);
+      background-image: radial-gradient(rgba(255,255,255,0.14) 2px, transparent 2px);
       background-size: 24px 24px;
     }
+
     .bg-pattern-bokeh {
       background-image: radial-gradient(circle at 20% 30%, rgba(250, 204, 21, 0.16) 0%, transparent 25%),
                         radial-gradient(circle at 80% 70%, rgba(239, 68, 68, 0.18) 0%, transparent 30%);
     }
 
-    @keyframes bulbBlink {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.35; transform: scale(0.85); }
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(8px);
+      padding: 16px;
     }
-    .bulb {
-      animation: bulbBlink 1.2s infinite ease-in-out;
+
+    .modal-box {
+      width: 100%;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
     }
-    .bulb:nth-child(even) {
-      animation-delay: 0.6s;
+
+    .modal-sm { max-width: 440px; padding: 28px; }
+    .modal-md { max-width: 672px; }
+    .modal-lg { max-width: 768px; }
+
+    .modal-header {
+      padding: 18px 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-body {
+      padding: 20px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .modal-footer {
+      padding: 14px 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.15);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(0, 0, 0, 0.25);
+    }
+
+    .close-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      font-weight: 700;
+    }
+
+    .close-btn:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .studio-tabs {
+      display: flex;
+      gap: 18px;
+      padding: 0 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .studio-tab {
+      padding: 12px 0;
+      border-bottom: 2px solid transparent;
+      opacity: 0.72;
+    }
+
+    .studio-tab.active {
+      border-bottom-color: var(--accent-primary);
+      color: var(--accent-primary);
+      opacity: 1;
+    }
+
+    .roster-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .tag-drawn { background: rgba(244, 63, 94, 0.25); color: #fecdd3; }
+    .tag-pool { background: rgba(16, 185, 129, 0.25); color: #a7f3d0; }
+    .tag-used { background: rgba(245, 158, 11, 0.25); color: #fde68a; }
+    .tag-ready { background: rgba(56, 189, 248, 0.22); color: #bae6fd; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      background: #020617;
+      color: #ffffff;
+      border: 1px solid rgba(250, 204, 21, 0.65);
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
     }
   </style>
 </head>
-<body class="bg-pattern-snow antialiased selection:bg-yellow-400 selection:text-slate-900">
+<body class="bg-pattern-snow">
 
   <!-- Top Utility Bar -->
-  <header class="max-w-5xl mx-auto px-4 pt-4 pb-2 flex flex-wrap items-center justify-between gap-2">
-    <div class="flex items-center gap-2 text-xs font-medium bg-black/30 px-3 py-1.5 rounded-full border border-white/15">
-      <span id="sync-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+  <header class="container-wide top-bar flex flex-wrap items-center justify-between gap-2">
+    <div class="status-pill">
+      <span id="sync-dot" class="status-dot dot-pulse"></span>
       <span id="sync-status-text">Initializing Room...</span>
-      <span class="opacity-50">|</span>
-      <span id="room-code-badge" class="font-mono font-bold text-yellow-300">ROOM</span>
+      <span style="opacity: 0.5;">|</span>
+      <span id="room-code-badge" style="font-family: monospace; font-weight: 700; color: #fde047;">ROOM</span>
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
-      <button id="btn-sound-toggle" onclick="toggleSound()" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/20 border border-white/15 transition flex items-center gap-1.5">
+      <button id="btn-sound-toggle" onclick="toggleSound()" class="pill-btn">
         <span id="sound-icon">🔊</span> <span id="sound-label">Sound On</span>
       </button>
-      <button onclick="openRosterModal()" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/20 border border-white/15 transition flex items-center gap-1.5">
+      <button onclick="openRosterModal()" class="pill-btn">
         👥 Roster (<span id="roster-count-badge">0</span>)
       </button>
-      <button onclick="openCustomizeModal()" class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-yellow-400 text-slate-950 hover:bg-yellow-300 shadow-lg transition flex items-center gap-1.5">
+      <button onclick="openCustomizeModal()" class="accent-btn" style="padding: 7px 14px; font-size: 12px; border-radius: 999px;">
         🎨 Customize Design &amp; Texts
       </button>
     </div>
   </header>
 
   <!-- Main Header -->
-  <main class="max-w-4xl mx-auto px-4 py-6">
-    <div class="text-center mb-8">
-      <div id="custom-logo-wrapper" class="hidden mb-3 flex justify-center">
-        <img id="custom-logo-img" src="" alt="Party Logo" class="h-16 w-16 object-contain rounded-2xl shadow-lg border border-white/20 bg-white/10 p-1" />
+  <main class="container-main">
+    <div class="hero">
+      <div id="custom-logo-wrapper" class="hidden">
+        <img id="custom-logo-img" src="" alt="Party Logo" class="hero-logo" />
       </div>
-      <span id="ui-badge" class="inline-block px-4 py-1 rounded-full text-xs font-bold tracking-wider uppercase mb-3 shadow-md" style="background: var(--accent-primary); color: #0f172a;">
-        It's Gift Time
-      </span>
-      <h1 id="ui-title" class="font-display text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight drop-shadow-lg">
-        THE SPIRIT OF CHRISTMAS IS HERE!
-      </h1>
-      <p id="ui-tagline" class="mt-2 text-sm sm:text-base opacity-90 max-w-xl mx-auto">
-        Spin!
-      </p>
+      <span id="ui-badge" class="hero-badge">It's Gift Time</span>
+      <h1 id="ui-title" class="font-display hero-title">THE SPIRIT OF CHRISTMAS IS HERE!</h1>
+      <p id="ui-tagline" class="hero-tagline">Spin!</p>
     </div>
 
     <!-- Step 1: Identity & One-Spin Lock Gate -->
-    <section id="step-1-card" class="themed-card p-5 sm:p-6 mb-6">
-      <!-- Active Selector View -->
+    <section id="step-1-card" class="themed-card step-card">
       <div id="spinner-select-view">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div class="flex-1">
-            <label id="ui-step1-label" for="spinner-select" class="block text-xs font-bold uppercase tracking-wider text-yellow-300 mb-1.5">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div style="flex: 1 1 280px;">
+            <label id="ui-step1-label" for="spinner-select" class="step-label">
               Who is spinning right now?
             </label>
-            <select id="spinner-select" onchange="handleSpinnerChange()" class="w-full bg-slate-900/90 text-white border border-white/25 rounded-xl px-4 py-3 text-sm sm:text-base font-semibold focus:outline-none focus:ring-2 focus:ring-yellow-400">
+            <select id="spinner-select" onchange="handleSpinnerChange()" class="field-input" style="font-weight: 600;">
               <option value="">-- Select your name to unlock the machine --</option>
             </select>
           </div>
-          <div class="flex items-center gap-3 bg-black/25 px-4 py-3 rounded-xl border border-white/10">
+          <div class="stats-box">
             <div class="text-center">
-              <div id="stat-remaining" class="font-display text-2xl font-bold text-yellow-300">0</div>
-              <div class="text-[11px] uppercase tracking-wider opacity-75">Left in Pool</div>
+              <div id="stat-remaining" class="font-display stat-num" style="color: #fde047;">0</div>
+              <div class="stat-label">Left in Pool</div>
             </div>
-            <div class="h-8 w-px bg-white/15"></div>
+            <div class="divider-v"></div>
             <div class="text-center">
-              <div id="stat-spun" class="font-display text-2xl font-bold text-emerald-400">0</div>
-              <div class="text-[11px] uppercase tracking-wider opacity-75">Already Spun</div>
+              <div id="stat-spun" class="font-display stat-num" style="color: #34d399;">0</div>
+              <div class="stat-label">Already Spun</div>
             </div>
           </div>
         </div>
-        <p class="text-xs opacity-75 mt-2.5">
+        <p class="rule-hint">
           🛡️ <strong>Anti-Self-Draw &amp; 1-Spin Rule:</strong> Your own name is automatically excluded from your spin, and each participant gets <strong>1 spin only</strong>.
         </p>
       </div>
 
-      <!-- Locked View (When current device/person already used their 1 spin) -->
-      <div id="spinner-locked-view" class="hidden text-center py-2">
-        <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold mb-2">
-          🔒 Turn Completed (1/1 Spin Used)
-        </div>
-        <h2 class="font-display text-2xl font-bold">
-          Thanks, <span id="locked-spinner-name" class="text-yellow-300">Friend</span>! Your draw is locked in.
+      <div id="spinner-locked-view" class="hidden text-center" style="padding: 8px 0;">
+        <div class="locked-badge">🔒 Turn Completed (1/1 Spin Used)</div>
+        <h2 class="font-display" style="margin: 4px 0; font-size: 24px;">
+          Thanks, <span id="locked-spinner-name" style="color: #fde047;">Friend</span>! Your draw is locked in.
         </h2>
-        <p class="text-xs sm:text-sm opacity-80 mt-1 max-w-md mx-auto">
+        <p style="font-size: 13px; opacity: 0.82; max-width: 460px; margin: 4px auto 0;">
           Your recipient has been removed from the remaining pool so nobody else draws them. Pass the link to the next person!
         </p>
 
-        <!-- Private Peek Box -->
-        <div id="private-peek-box" class="hidden mt-4 max-w-sm mx-auto bg-slate-950/90 border border-yellow-400/40 rounded-2xl p-4">
-          <div class="text-[11px] uppercase tracking-wider text-yellow-300 font-bold mb-2">Your Secret Recipient</div>
-          <img id="peek-avatar" src="" alt="" class="w-16 h-16 mx-auto object-cover border-2 border-yellow-400 avatar-circle mb-2" />
-          <div id="peek-name" class="font-display text-xl font-bold text-white">Name</div>
-          <button onclick="hidePrivatePeek()" class="mt-2 text-xs text-slate-400 hover:text-white underline">Hide Again</button>
+        <div id="private-peek-box" class="hidden peek-box">
+          <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #fde047; font-weight: 700; margin-bottom: 8px;">
+            Your Secret Recipient
+          </div>
+          <img id="peek-avatar" src="" alt="" class="peek-avatar avatar-circle" />
+          <div id="peek-name" class="font-display" style="font-size: 20px; font-weight: 700;">Name</div>
+          <button onclick="hidePrivatePeek()" style="margin-top: 8px; font-size: 12px; color: #94a3b8; text-decoration: underline;">
+            Hide Again
+          </button>
         </div>
 
-        <div class="mt-4 flex flex-wrap items-center justify-center gap-2.5">
-          <button id="btn-peek-toggle" onclick="revealPrivatePeek()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-white/10 hover:bg-white/20 border border-white/20 transition">
+        <div class="flex flex-wrap items-center justify-center gap-2" style="margin-top: 16px;">
+          <button id="btn-peek-toggle" onclick="revealPrivatePeek()" class="pill-btn" style="padding: 10px 16px; border-radius: 12px;">
             👁️ Peek at Your Match Again (Private)
           </button>
-          <button onclick="copyShareLink()" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-yellow-400 text-slate-950 hover:bg-yellow-300 shadow-lg transition">
+          <button onclick="copyShareLink()" class="accent-btn">
             🔗 <span class="ui-copy-btn-text">Copy Link for Next Person</span>
           </button>
         </div>
@@ -229,77 +837,70 @@
     </section>
 
     <!-- Step 2: Slot Machine Cabinet -->
-    <section class="relative max-w-2xl mx-auto">
-      <div id="slot-cabinet" class="cabinet-glossy p-5 sm:p-8 border-4 border-yellow-400/80 relative" style="border-radius: calc(var(--radius-scale) * 1.2);">
-
-        <!-- Top Marquee Lights -->
-        <div class="flex justify-between items-center px-3 mb-3">
-          <span class="bulb w-3 h-3 rounded-full bg-yellow-300 shadow-[0_0_10px_#fde047]"></span>
-          <span class="bulb w-3 h-3 rounded-full bg-red-400 shadow-[0_0_10px_#f87171]"></span>
-          <span class="bulb w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]"></span>
-          <span class="bulb w-3 h-3 rounded-full bg-yellow-300 shadow-[0_0_10px_#fde047]"></span>
-          <span class="bulb w-3 h-3 rounded-full bg-red-400 shadow-[0_0_10px_#f87171]"></span>
-          <span class="bulb w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]"></span>
-          <span class="bulb w-3 h-3 rounded-full bg-yellow-300 shadow-[0_0_10px_#fde047]"></span>
+    <section class="container-narrow">
+      <div id="slot-cabinet" class="cabinet cabinet-glossy">
+        <div class="bulbs-row">
+          <span class="bulb bulb-yellow"></span>
+          <span class="bulb bulb-red"></span>
+          <span class="bulb bulb-green"></span>
+          <span class="bulb bulb-yellow"></span>
+          <span class="bulb bulb-red"></span>
+          <span class="bulb bulb-green"></span>
+          <span class="bulb bulb-yellow"></span>
         </div>
 
-        <!-- Marquee Banner -->
-        <div class="bg-slate-950/90 border-2 border-yellow-400/70 rounded-xl py-2.5 px-4 text-center mb-5 shadow-inner">
-          <div id="ui-marquee" class="font-display text-lg sm:text-xl font-bold tracking-wider uppercase text-yellow-300">
-            ★ SPIN ME RIGHT ROUND, BABY ★
-          </div>
+        <div id="ui-marquee" class="font-display marquee-banner">
+          ★ SPIN ME RIGHT ROUND, BABY ★
         </div>
 
-        <!-- Reel + Mechanical Lever -->
-        <div class="flex items-center gap-4">
-          <div class="flex-1 reel-window border-4 border-slate-900">
+        <div class="reel-stage">
+          <div class="reel-window">
             <div class="reel-pointer"></div>
-            <div id="reel-strip" class="flex flex-col items-center will-change-transform">
-              <div class="h-[250px] flex flex-col items-center justify-center text-slate-800 px-4 text-center">
-                <span class="text-4xl mb-2">🎁</span>
-                <p class="font-display font-bold text-lg">Select your name above to load the reel</p>
+            <div id="reel-strip" class="reel-strip">
+              <div class="reel-empty">
+                <span style="font-size: 36px; margin-bottom: 8px;">🎁</span>
+                <p class="font-display" style="margin: 0; font-size: 18px; font-weight: 700;">Select your name above to load the reel</p>
               </div>
             </div>
           </div>
 
-          <!-- Interactive Lever -->
-          <div class="hidden sm:flex flex-col items-center justify-center w-12 select-none">
-            <div class="w-4 h-36 bg-slate-900 rounded-full p-1 flex flex-col justify-end items-center border border-white/20">
-              <div id="slot-lever" onclick="triggerSpin()" class="lever-arm w-2.5 h-28 bg-gradient-to-t from-slate-400 to-white rounded-full relative cursor-pointer">
-                <div class="w-7 h-7 rounded-full bg-red-500 border-2 border-yellow-300 shadow-lg absolute -top-4 -left-[9px] hover:scale-110 transition"></div>
+          <div class="lever-wrap">
+            <div class="lever-track">
+              <div id="slot-lever" onclick="triggerSpin()" class="lever-arm">
+                <div class="lever-knob"></div>
               </div>
             </div>
-            <span class="text-[10px] uppercase tracking-wider font-bold mt-2 opacity-75">Pull</span>
+            <span style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; margin-top: 8px; opacity: 0.78;">
+              Pull
+            </span>
           </div>
         </div>
 
-        <!-- Spin Action Button -->
-        <div class="mt-6 text-center">
-          <button id="btn-spin" onclick="triggerSpin()" disabled class="w-full sm:w-auto min-w-[260px] px-8 py-4 rounded-2xl font-display text-xl sm:text-2xl font-bold uppercase tracking-wide shadow-2xl transition transform active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed" style="background: var(--accent-primary); color: #0f172a;">
+        <div class="spin-cta-wrap">
+          <button id="btn-spin" onclick="triggerSpin()" disabled class="font-display spin-btn">
             🎰 <span id="ui-spin-btn">PULL LEVER TO SPIN</span>
           </button>
-          <p id="spin-helper-text" class="text-xs mt-2.5 opacity-85">
+          <p id="spin-helper-text" style="font-size: 12px; margin-top: 10px; opacity: 0.85;">
             Choose your name in Step 1 first.
           </p>
         </div>
 
-        <!-- Party Rules / Budget Note -->
-        <div id="ui-rules-note" class="mt-5 pt-4 border-t border-white/15 text-center text-xs sm:text-sm opacity-90">
+        <div id="ui-rules-note" class="rules-note">
           🎁 Budget: ₱300
         </div>
       </div>
     </section>
 
     <!-- Share & Pool Footer Bar -->
-    <section class="max-w-2xl mx-auto mt-6 themed-card p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-      <div class="text-xs sm:text-sm opacity-90 text-center sm:text-left">
+    <section class="container-narrow themed-card share-card flex flex-wrap items-center justify-between gap-3">
+      <div style="font-size: 13px; opacity: 0.92;">
         <strong>Passing the turn?</strong> Copy the live link and send it in your group chat.
       </div>
-      <div class="flex flex-wrap items-center justify-center gap-2">
-        <button onclick="copyShareLink()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow transition">
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="copyShareLink()" class="emerald-btn">
           🔗 <span class="ui-copy-btn-text">Copy Link for Next Person</span>
         </button>
-        <button onclick="copyOfflineFallbackLink()" title="Encodes current pool into the link URL in case cloud sync isn't configured" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 border border-white/15 transition">
+        <button onclick="copyOfflineFallbackLink()" title="Encodes current pool into the link URL in case cloud sync isn't configured" class="pill-btn" style="padding: 9px 12px; border-radius: 12px;">
           📦 Share State Link (Offline Fallback)
         </button>
       </div>
@@ -307,202 +908,194 @@
   </main>
 
   <!-- REVEAL MODAL -->
-  <div id="reveal-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-md p-4">
-    <div class="themed-card max-w-md w-full p-6 sm:p-8 text-center border-2 border-yellow-400 relative animate-[fadeIn_0.25s_ease]">
-      <div class="text-4xl mb-2">🎉🎄🎁</div>
-      <div id="ui-reveal-heading" class="text-xs font-bold uppercase tracking-widest text-yellow-300 mb-1">
+  <div id="reveal-modal" class="modal-backdrop hidden">
+    <div class="themed-card modal-box modal-sm text-center" style="border: 2px solid #facc15;">
+      <div style="font-size: 36px; margin-bottom: 6px;">🎉🎄🎁</div>
+      <div id="ui-reveal-heading" style="font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #fde047;">
         DUN DUN DUN...
       </div>
-      <div class="my-5 flex justify-center">
-        <img id="reveal-avatar" src="" alt="Recipient" class="w-32 h-32 object-cover border-4 border-yellow-400 shadow-2xl avatar-circle" />
+      <div style="margin: 20px 0; display: flex; justify-content: center;">
+        <img id="reveal-avatar" src="" alt="Recipient" class="avatar-circle" style="width: 128px; height: 128px; object-fit: cover; border: 4px solid #facc15;" />
       </div>
-      <h2 id="reveal-name" class="font-display text-3xl sm:text-4xl font-bold text-white mb-2">
-        Recipient Name
-      </h2>
-      <p class="text-xs sm:text-sm opacity-85 mb-6">
+      <h2 id="reveal-name" class="font-display" style="margin: 0 0 8px; font-size: 34px;">Recipient Name</h2>
+      <p style="font-size: 13px; opacity: 0.86; margin: 0 0 22px;">
         Take a screenshot so you don't forget! <strong><span id="reveal-name-inline">They</span></strong> have now been removed from the pool, and your spin is locked.
       </p>
-      <div class="flex flex-col gap-2.5">
-        <button onclick="copyShareLink()" class="w-full py-3.5 rounded-xl font-bold text-sm bg-yellow-400 text-slate-950 hover:bg-yellow-300 shadow-lg transition">
+      <div class="flex flex-col gap-2">
+        <button onclick="copyShareLink()" class="accent-btn" style="width: 100%; padding: 13px;">
           🔗 <span class="ui-copy-btn-text">Copy Link for Next Person</span>
         </button>
-        <button onclick="closeRevealModal()" class="w-full py-2.5 rounded-xl font-semibold text-xs bg-white/10 hover:bg-white/20 transition">
+        <button onclick="closeRevealModal()" class="pill-btn justify-center" style="width: 100%; padding: 10px; border-radius: 12px;">
           Done &amp; Close
         </button>
       </div>
     </div>
   </div>
 
-  <!-- ROSTER & PARTICIPANTS MODAL -->
-  <div id="roster-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-md p-4">
-    <div class="themed-card max-w-2xl w-full max-h-[90vh] flex flex-col border border-white/20">
-      <div class="p-5 border-b border-white/15 flex items-center justify-between">
+  <!-- ROSTER MODAL -->
+  <div id="roster-modal" class="modal-backdrop hidden">
+    <div class="themed-card modal-box modal-md">
+      <div class="modal-header">
         <div>
-          <h3 class="font-display text-2xl font-bold">👥 Party Roster &amp; Pool</h3>
-          <p class="text-xs opacity-75">Add participants with photos. Drawn recipients are automatically removed from the reel.</p>
+          <h3 class="font-display" style="margin: 0; font-size: 22px;">👥 Party Roster &amp; Pool</h3>
+          <p style="margin: 2px 0 0; font-size: 12px; opacity: 0.78;">Add participants with photos. Drawn recipients are automatically removed from the reel.</p>
         </div>
-        <button onclick="closeRosterModal()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center font-bold">✕</button>
+        <button onclick="closeRosterModal()" class="close-btn">✕</button>
       </div>
 
-      <div class="p-5 overflow-y-auto space-y-5 flex-1">
-        <!-- Add Person Form -->
-        <form onsubmit="addParticipant(event)" class="bg-black/30 p-4 rounded-2xl border border-white/10 space-y-3">
-          <div class="text-xs font-bold uppercase tracking-wider text-yellow-300">+ Add Participant</div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <input id="new-person-name" type="text" required placeholder="Full Name or Nickname" class="bg-slate-900/90 border border-white/20 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-yellow-400" />
-            <input id="new-person-url" type="url" placeholder="Photo URL (optional)" class="bg-slate-900/90 border border-white/20 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-yellow-400" />
+      <div class="modal-body flex flex-col gap-4">
+        <form onsubmit="addParticipant(event)" class="flex flex-col gap-3" style="background: rgba(0, 0, 0, 0.3); padding: 16px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.12);">
+          <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #fde047;">+ Add Participant</div>
+          <div class="grid-2">
+            <input id="new-person-name" type="text" required placeholder="Full Name or Nickname" class="field-input" />
+            <input id="new-person-url" type="url" placeholder="Photo URL (optional)" class="field-input" />
           </div>
           <div class="flex flex-wrap items-center justify-between gap-3">
-            <label class="cursor-pointer inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold border border-white/15 transition">
+            <label class="pill-btn" style="padding: 8px 14px; border-radius: 12px;">
               📷 Upload Photo (Auto-Cropped)
               <input id="new-person-file" type="file" accept="image/*" class="hidden" onchange="previewUploadLabel(this)" />
             </label>
-            <span id="upload-file-status" class="text-xs opacity-75">No file chosen (generates monogram if blank)</span>
-            <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-yellow-400 text-slate-950 hover:bg-yellow-300 transition">
-              Add to Pool
-            </button>
+            <span id="upload-file-status" style="font-size: 12px; opacity: 0.78;">No file chosen (generates monogram if blank)</span>
+            <button type="submit" class="accent-btn">Add to Pool</button>
           </div>
         </form>
 
-        <!-- Organizer Controls Toggle -->
-        <div class="flex flex-wrap items-center justify-between gap-2 bg-white/5 px-4 py-2.5 rounded-xl border border-white/10">
-          <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
-            <input id="organizer-unlock-toggle" type="checkbox" onchange="renderRosterList()" class="rounded accent-yellow-400" />
+        <div class="flex flex-wrap items-center justify-between gap-2" style="background: rgba(255, 255, 255, 0.05); padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.1);">
+          <label class="flex items-center gap-2" style="font-size: 12px; font-weight: 600; cursor: pointer;">
+            <input id="organizer-unlock-toggle" type="checkbox" onchange="renderRosterList()" />
             <span>🛡️ Show Organizer Unlock Controls (Reset individual 1-spin locks)</span>
           </label>
-          <button onclick="resetAllSpins()" class="text-xs text-rose-300 hover:text-rose-200 underline font-semibold">
+          <button onclick="resetAllSpins()" style="font-size: 12px; color: #fda4af; text-decoration: underline; font-weight: 600;">
             Reset Entire Draw
           </button>
         </div>
 
-        <!-- Participant List -->
-        <div id="roster-list" class="space-y-2.5"></div>
+        <div id="roster-list" class="flex flex-col gap-2"></div>
       </div>
     </div>
   </div>
 
-  <!-- CUSTOMIZE DESIGN & TEXTS STUDIO MODAL -->
-  <div id="customize-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-    <div class="themed-card max-w-3xl w-full max-h-[90vh] flex flex-col border border-yellow-400/40">
-      <div class="p-5 border-b border-white/15 flex items-center justify-between">
+  <!-- CUSTOMIZE STUDIO MODAL -->
+  <div id="customize-modal" class="modal-backdrop hidden">
+    <div class="themed-card modal-box modal-lg" style="border-color: rgba(250, 204, 21, 0.45);">
+      <div class="modal-header">
         <div>
-          <h3 class="font-display text-2xl font-bold text-yellow-300">🎨 Customize Design &amp; Texts Studio</h3>
-          <p class="text-xs opacity-80">Live preview updates immediately. Save to sync your theme across everyone's shared link.</p>
+          <h3 class="font-display" style="margin: 0; font-size: 22px; color: #fde047;">🎨 Customize Design &amp; Texts Studio</h3>
+          <p style="margin: 2px 0 0; font-size: 12px; opacity: 0.8;">Live preview updates immediately. Save to sync your theme across everyone's shared link.</p>
         </div>
-        <button onclick="closeCustomizeModal()" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center font-bold">✕</button>
+        <button onclick="closeCustomizeModal()" class="close-btn">✕</button>
       </div>
 
-      <!-- Studio Tabs -->
-      <div class="flex border-b border-white/15 px-5 gap-4 text-xs font-bold">
-        <button onclick="switchStudioTab('presets')" id="tab-btn-presets" class="py-3 border-b-2 border-yellow-400 text-yellow-300">✨ Theme Presets</button>
-        <button onclick="switchStudioTab('texts')" id="tab-btn-texts" class="py-3 border-b-2 border-transparent opacity-70 hover:opacity-100">✏️ Texts &amp; Labels</button>
-        <button onclick="switchStudioTab('visuals')" id="tab-btn-visuals" class="py-3 border-b-2 border-transparent opacity-70 hover:opacity-100">🎛️ Colors, Fonts &amp; Style</button>
+      <div class="studio-tabs">
+        <button onclick="switchStudioTab('presets')" id="tab-btn-presets" class="studio-tab active">✨ Theme Presets</button>
+        <button onclick="switchStudioTab('texts')" id="tab-btn-texts" class="studio-tab">✏️ Texts &amp; Labels</button>
+        <button onclick="switchStudioTab('visuals')" id="tab-btn-visuals" class="studio-tab">🎛️ Colors, Fonts &amp; Style</button>
       </div>
 
-      <div class="p-5 overflow-y-auto flex-1 space-y-5 text-sm">
+      <div class="modal-body" style="font-size: 14px;">
         <!-- TAB 1: PRESETS -->
-        <div id="studio-tab-presets" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <button onclick="applyPreset('classic')" class="p-4 rounded-2xl bg-gradient-to-r from-red-900 to-green-900 border border-yellow-400/50 text-left hover:scale-[1.01] transition">
-            <div class="font-display font-bold text-yellow-300">🎄 Classic Festive Red &amp; Gold</div>
-            <div class="text-xs opacity-80 mt-1">Traditional holiday crimson, pine green &amp; warm gold lights.</div>
+        <div id="studio-tab-presets" class="grid-2">
+          <button onclick="applyPreset('classic')" style="padding: 16px; border-radius: 16px; background: linear-gradient(90deg, #7f1d1d, #14532d); border: 1px solid rgba(250,204,21,0.5); text-align: left;">
+            <div class="font-display" style="font-weight: 700; color: #fde047;">🎄 Classic Festive Red &amp; Gold</div>
+            <div style="font-size: 12px; opacity: 0.85; margin-top: 4px;">Traditional holiday crimson, pine green &amp; warm gold lights.</div>
           </button>
-          <button onclick="applyPreset('winter')" class="p-4 rounded-2xl bg-gradient-to-r from-sky-900 to-indigo-950 border border-sky-300/50 text-left hover:scale-[1.01] transition">
-            <div class="font-display font-bold text-sky-200">❄️ Winter Wonderland</div>
-            <div class="text-xs opacity-80 mt-1">Frosted glacier blues, silver accents &amp; crisp snowfall.</div>
+          <button onclick="applyPreset('winter')" style="padding: 16px; border-radius: 16px; background: linear-gradient(90deg, #0c4a6e, #1e1b4b); border: 1px solid rgba(125,211,252,0.5); text-align: left;">
+            <div class="font-display" style="font-weight: 700; color: #bae6fd;">❄️ Winter Wonderland</div>
+            <div style="font-size: 12px; opacity: 0.85; margin-top: 4px;">Frosted glacier blues, silver accents &amp; crisp snowfall.</div>
           </button>
-          <button onclick="applyPreset('velvet')" class="p-4 rounded-2xl bg-gradient-to-r from-slate-950 to-zinc-900 border border-amber-400/50 text-left hover:scale-[1.01] transition">
-            <div class="font-display font-bold text-amber-300">✨ Midnight Velvet &amp; Gold</div>
-            <div class="text-xs opacity-80 mt-1">Luxury black-tie gala palette with champagne gold trim.</div>
+          <button onclick="applyPreset('velvet')" style="padding: 16px; border-radius: 16px; background: linear-gradient(90deg, #09090b, #27272a); border: 1px solid rgba(251,191,36,0.5); text-align: left;">
+            <div class="font-display" style="font-weight: 700; color: #fcd34d;">✨ Midnight Velvet &amp; Gold</div>
+            <div style="font-size: 12px; opacity: 0.85; margin-top: 4px;">Luxury black-tie gala palette with champagne gold trim.</div>
           </button>
-          <button onclick="applyPreset('candycane')" class="p-4 rounded-2xl bg-gradient-to-r from-rose-700 to-teal-800 border border-pink-300/50 text-left hover:scale-[1.01] transition">
-            <div class="font-display font-bold text-pink-100">🍬 Candy Cane &amp; Mint</div>
-            <div class="text-xs opacity-80 mt-1">Playful peppermint pink, bright red &amp; spearmint green.</div>
+          <button onclick="applyPreset('candycane')" style="padding: 16px; border-radius: 16px; background: linear-gradient(90deg, #be123c, #115e59); border: 1px solid rgba(249,168,212,0.5); text-align: left;">
+            <div class="font-display" style="font-weight: 700; color: #fce7f3;">🍬 Candy Cane &amp; Mint</div>
+            <div style="font-size: 12px; opacity: 0.85; margin-top: 4px;">Playful peppermint pink, bright red &amp; spearmint green.</div>
           </button>
-          <button onclick="applyPreset('gingerbread')" class="p-4 rounded-2xl bg-gradient-to-r from-amber-900 to-stone-900 border border-orange-300/50 text-left hover:scale-[1.01] transition">
-            <div class="font-display font-bold text-orange-200">🍪 Cozy Gingerbread &amp; Pine</div>
-            <div class="text-xs opacity-80 mt-1">Warm cinnamon brown, wood-grain cabinet &amp; cream highlights.</div>
+          <button onclick="applyPreset('gingerbread')" style="padding: 16px; border-radius: 16px; background: linear-gradient(90deg, #78350f, #1c1917); border: 1px solid rgba(253,186,116,0.5); text-align: left;">
+            <div class="font-display" style="font-weight: 700; color: #fed7aa;">🍪 Cozy Gingerbread &amp; Pine</div>
+            <div style="font-size: 12px; opacity: 0.85; margin-top: 4px;">Warm cinnamon brown, wood-grain cabinet &amp; cream highlights.</div>
           </button>
-          <button onclick="applyPreset('neon')" class="p-4 rounded-2xl bg-gradient-to-r from-fuchsia-950 to-violet-950 border border-cyan-400/50 text-left hover:scale-[1.01] transition">
-            <div class="font-display font-bold text-cyan-300">🕹️ Retro Neon Arcade</div>
-            <div class="text-xs opacity-80 mt-1">Electric synthwave magenta, cyan glow &amp; arcade cabinet vibes.</div>
+          <button onclick="applyPreset('neon')" style="padding: 16px; border-radius: 16px; background: linear-gradient(90deg, #4a044e, #1e1b4b); border: 1px solid rgba(34,211,238,0.5); text-align: left;">
+            <div class="font-display" style="font-weight: 700; color: #67e8f9;">🕹️ Retro Neon Arcade</div>
+            <div style="font-size: 12px; opacity: 0.85; margin-top: 4px;">Electric synthwave magenta, cyan glow &amp; arcade cabinet vibes.</div>
           </button>
         </div>
 
         <!-- TAB 2: TEXTS -->
-        <div id="studio-tab-texts" class="hidden space-y-3">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div id="studio-tab-texts" class="hidden flex flex-col gap-3">
+          <div class="grid-2">
             <div>
-              <label class="block text-xs font-bold mb-1">Top Badge Text</label>
-              <input id="cfg-badge" oninput="liveUpdateConfig()" type="text" class="w-full bg-slate-900 border border-white/20 rounded-xl px-3 py-2 text-xs" />
+              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Top Badge Text</label>
+              <input id="cfg-badge" oninput="liveUpdateConfig()" type="text" class="field-input" style="font-size: 12px;" />
             </div>
             <div>
-              <label class="block text-xs font-bold mb-1">Main Party Title</label>
-              <input id="cfg-title" oninput="liveUpdateConfig()" type="text" class="w-full bg-slate-900 border border-white/20 rounded-xl px-3 py-2 text-xs" />
-            </div>
-          </div>
-          <div>
-            <label class="block text-xs font-bold mb-1">Subtitle / Tagline</label>
-            <input id="cfg-tagline" oninput="liveUpdateConfig()" type="text" class="w-full bg-slate-900 border border-white/20 rounded-xl px-3 py-2 text-xs" />
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-bold mb-1">Slot Marquee Banner</label>
-              <input id="cfg-marquee" oninput="liveUpdateConfig()" type="text" class="w-full bg-slate-900 border border-white/20 rounded-xl px-3 py-2 text-xs" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold mb-1">Step 1 Selector Label</label>
-              <input id="cfg-step1" oninput="liveUpdateConfig()" type="text" class="w-full bg-slate-900 border border-white/20 rounded-xl px-3 py-2 text-xs" />
-            </div>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label class="block text-xs font-bold mb-1">Spin Button Label</label>
-              <input id="cfg-spin-btn" oninput="liveUpdateConfig()" type="text" class="w-full bg-slate-900 border border-white/20 rounded-xl px-3 py-2 text-xs" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold mb-1">Reveal Modal Headline</label>
-              <input id="cfg-reveal-heading" oninput="liveUpdateConfig()" type="text" class="w-full bg-slate-900 border border-white/20 rounded-xl px-3 py-2 text-xs" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold mb-1">Copy Link Button Text</label>
-              <input id="cfg-copy-btn" oninput="liveUpdateConfig()" type="text" class="w-full bg-slate-900 border border-white/20 rounded-xl px-3 py-2 text-xs" />
+              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Main Party Title</label>
+              <input id="cfg-title" oninput="liveUpdateConfig()" type="text" class="field-input" style="font-size: 12px;" />
             </div>
           </div>
           <div>
-            <label class="block text-xs font-bold mb-1">Party Budget &amp; Gift Rules Note</label>
-            <textarea id="cfg-rules" oninput="liveUpdateConfig()" rows="2" class="w-full bg-slate-900 border border-white/20 rounded-xl px-3 py-2 text-xs"></textarea>
+            <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Subtitle / Tagline</label>
+            <input id="cfg-tagline" oninput="liveUpdateConfig()" type="text" class="field-input" style="font-size: 12px;" />
+          </div>
+          <div class="grid-2">
+            <div>
+              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Slot Marquee Banner</label>
+              <input id="cfg-marquee" oninput="liveUpdateConfig()" type="text" class="field-input" style="font-size: 12px;" />
+            </div>
+            <div>
+              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Step 1 Selector Label</label>
+              <input id="cfg-step1" oninput="liveUpdateConfig()" type="text" class="field-input" style="font-size: 12px;" />
+            </div>
+          </div>
+          <div class="grid-3">
+            <div>
+              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Spin Button Label</label>
+              <input id="cfg-spin-btn" oninput="liveUpdateConfig()" type="text" class="field-input" style="font-size: 12px;" />
+            </div>
+            <div>
+              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Reveal Modal Headline</label>
+              <input id="cfg-reveal-heading" oninput="liveUpdateConfig()" type="text" class="field-input" style="font-size: 12px;" />
+            </div>
+            <div>
+              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Copy Link Button Text</label>
+              <input id="cfg-copy-btn" oninput="liveUpdateConfig()" type="text" class="field-input" style="font-size: 12px;" />
+            </div>
+          </div>
+          <div>
+            <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Party Budget &amp; Gift Rules Note</label>
+            <textarea id="cfg-rules" oninput="liveUpdateConfig()" rows="2" class="field-input" style="font-size: 12px;"></textarea>
           </div>
         </div>
 
         <!-- TAB 3: VISUALS -->
-        <div id="studio-tab-visuals" class="hidden space-y-4">
-          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div id="studio-tab-visuals" class="hidden flex flex-col gap-4">
+          <div class="grid-5">
             <div>
-              <label class="block text-[11px] font-bold mb-1">Bg Top</label>
-              <input id="cfg-bg1" oninput="liveUpdateConfig()" type="color" class="w-full h-9 rounded cursor-pointer bg-transparent" />
+              <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 4px;">Bg Top</label>
+              <input id="cfg-bg1" oninput="liveUpdateConfig()" type="color" style="width: 100%; height: 36px; border: none; background: transparent; cursor: pointer;" />
             </div>
             <div>
-              <label class="block text-[11px] font-bold mb-1">Bg Bottom</label>
-              <input id="cfg-bg2" oninput="liveUpdateConfig()" type="color" class="w-full h-9 rounded cursor-pointer bg-transparent" />
+              <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 4px;">Bg Bottom</label>
+              <input id="cfg-bg2" oninput="liveUpdateConfig()" type="color" style="width: 100%; height: 36px; border: none; background: transparent; cursor: pointer;" />
             </div>
             <div>
-              <label class="block text-[11px] font-bold mb-1">Accent / Gold</label>
-              <input id="cfg-accent" oninput="liveUpdateConfig()" type="color" class="w-full h-9 rounded cursor-pointer bg-transparent" />
+              <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 4px;">Accent / Gold</label>
+              <input id="cfg-accent" oninput="liveUpdateConfig()" type="color" style="width: 100%; height: 36px; border: none; background: transparent; cursor: pointer;" />
             </div>
             <div>
-              <label class="block text-[11px] font-bold mb-1">Machine Frame</label>
-              <input id="cfg-machine" oninput="liveUpdateConfig()" type="color" class="w-full h-9 rounded cursor-pointer bg-transparent" />
+              <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 4px;">Machine Frame</label>
+              <input id="cfg-machine" oninput="liveUpdateConfig()" type="color" style="width: 100%; height: 36px; border: none; background: transparent; cursor: pointer;" />
             </div>
             <div>
-              <label class="block text-[11px] font-bold mb-1">Text Color</label>
-              <input id="cfg-text" oninput="liveUpdateConfig()" type="color" class="w-full h-9 rounded cursor-pointer bg-transparent" />
+              <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 4px;">Text Color</label>
+              <input id="cfg-text" oninput="liveUpdateConfig()" type="color" style="width: 100%; height: 36px; border: none; background: transparent; cursor: pointer;" />
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="grid-2">
             <div>
-              <label class="block text-xs font-bold mb-1">Font Pairing</label>
-              <select id="cfg-font" onchange="liveUpdateConfig()" class="w-full bg-slate-900 border border-white/20 rounded-xl px-3 py-2 text-xs">
+              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Font Pairing</label>
+              <select id="cfg-font" onchange="liveUpdateConfig()" class="field-input" style="font-size: 12px;">
                 <option value="festive">Playful Festive (Fredoka + Plus Jakarta Sans)</option>
                 <option value="editorial">Luxury Editorial (Playfair Display + Inter)</option>
                 <option value="arcade">Retro Arcade (Bungee + Space Grotesk)</option>
@@ -510,8 +1103,8 @@
               </select>
             </div>
             <div>
-              <label class="block text-xs font-bold mb-1">Slot Cabinet Finish</label>
-              <select id="cfg-cabinet" onchange="liveUpdateConfig()" class="w-full bg-slate-900 border border-white/20 rounded-xl px-3 py-2 text-xs">
+              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Slot Cabinet Finish</label>
+              <select id="cfg-cabinet" onchange="liveUpdateConfig()" class="field-input" style="font-size: 12px;">
                 <option value="cabinet-glossy">Glossy Metallic</option>
                 <option value="cabinet-matte">Matte Velvet</option>
                 <option value="cabinet-glass">Frosted Glass</option>
@@ -519,16 +1112,16 @@
               </select>
             </div>
             <div>
-              <label class="block text-xs font-bold mb-1">Avatar Frame Shape</label>
-              <select id="cfg-avatar-shape" onchange="liveUpdateConfig()" class="w-full bg-slate-900 border border-white/20 rounded-xl px-3 py-2 text-xs">
+              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Avatar Frame Shape</label>
+              <select id="cfg-avatar-shape" onchange="liveUpdateConfig()" class="field-input" style="font-size: 12px;">
                 <option value="avatar-circle">Classic Circle</option>
                 <option value="avatar-rounded">Rounded Square</option>
                 <option value="avatar-hex">Festive Hexagon</option>
               </select>
             </div>
             <div>
-              <label class="block text-xs font-bold mb-1">Background Atmosphere</label>
-              <select id="cfg-pattern" onchange="liveUpdateConfig()" class="w-full bg-slate-900 border border-white/20 rounded-xl px-3 py-2 text-xs">
+              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Background Atmosphere</label>
+              <select id="cfg-pattern" onchange="liveUpdateConfig()" class="field-input" style="font-size: 12px;">
                 <option value="bg-pattern-snow">Falling Snowflakes</option>
                 <option value="bg-pattern-bokeh">Warm Holiday Bokeh</option>
                 <option value="bg-pattern-dots">Polka Confetti</option>
@@ -537,25 +1130,25 @@
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/10">
+          <div class="flex flex-wrap items-center justify-between gap-3" style="padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.12);">
             <div>
-              <label class="block text-xs font-bold mb-1">Custom Party / Family Logo</label>
-              <input type="file" accept="image/*" onchange="handleLogoUpload(this)" class="text-xs" />
+              <label style="display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px;">Custom Party / Family Logo</label>
+              <input type="file" accept="image/*" onchange="handleLogoUpload(this)" style="font-size: 12px;" />
             </div>
-            <button onclick="clearCustomLogo()" class="text-xs text-rose-300 underline">Remove Logo</button>
+            <button onclick="clearCustomLogo()" style="font-size: 12px; color: #fda4af; text-decoration: underline;">Remove Logo</button>
           </div>
         </div>
       </div>
 
-      <div class="p-4 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 bg-black/25">
+      <div class="modal-footer">
         <div class="flex gap-2">
-          <button onclick="exportThemeJSON()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20">Export JSON</button>
-          <label class="px-3 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 cursor-pointer">
+          <button onclick="exportThemeJSON()" class="pill-btn" style="padding: 8px 12px; border-radius: 12px;">Export JSON</button>
+          <label class="pill-btn" style="padding: 8px 12px; border-radius: 12px;">
             Import JSON
             <input type="file" accept=".json" onchange="importThemeJSON(this)" class="hidden" />
           </label>
         </div>
-        <button onclick="saveAndSyncDesign()" class="px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-yellow-400 text-slate-950 hover:bg-yellow-300 shadow-lg">
+        <button onclick="saveAndSyncDesign()" class="accent-btn">
           💾 Save &amp; Sync Design
         </button>
       </div>
@@ -563,25 +1156,16 @@
   </div>
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-950 text-white border border-yellow-400/60 px-5 py-3 rounded-full text-xs sm:text-sm font-semibold shadow-2xl">
-    Copied!
-  </div>
+  <div id="toast" class="toast hidden">Copied!</div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
     import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
 
-const firebaseConfig = {
-  apiKey: "AIzaSyBb2IYN9WzQD-u9oFhvbWSpc9s1lG8gHtU",
-  authDomain: "gifttime-1b296.firebaseapp.com",
-  databaseURL: "https://gifttime-1b296-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "gifttime-1b296",
-  storageBucket: "gifttime-1b296.firebasestorage.app",
-  messagingSenderId: "37762705724",
-  appId: "1:37762705724:web:b1f5519ef2a3b07f14d639"
-};
-    
-    // Determine Room ID from URL (?room=...)
+    // Optional: Paste your Firebase web app config object here to enable live cloud sync.
+    // Leave as null to run immediately in Local / Link Mode without waiting.
+    const CUSTOM_FIREBASE_CONFIG = null;
+
     const urlParams = new URLSearchParams(window.location.search);
     let roomId = urlParams.get("room");
     if (!roomId) {
@@ -592,7 +1176,6 @@ const firebaseConfig = {
     }
     document.getElementById("room-code-badge").textContent = roomId.toUpperCase();
 
-    // Default Theme & Texts
     const DEFAULT_THEME = {
       badge: "It's Gift Time",
       title: "THE SPIRIT OF CHRISTMAS IS HERE!",
@@ -603,8 +1186,8 @@ const firebaseConfig = {
       revealHeading: "DUN DUN DUN...",
       copyBtn: "Copy Link for Next Person",
       rules: "🎁 Budget: ₱300",
-      bg1: "#7f1d1d",
-      bg2: "#14532d",
+      bg1: "#991b1b",
+      bg2: "#450a0a",
       accent: "#facc15",
       machine: "#b91c1c",
       text: "#ffffff",
@@ -615,7 +1198,6 @@ const firebaseConfig = {
       logo: ""
     };
 
-    // Starter Sample Pool
     function generateAvatarDataUrl(name, bg = "#dc2626") {
       const initials = name.trim().split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase() || "?";
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200">
@@ -632,7 +1214,6 @@ const firebaseConfig = {
       { id: "p4", name: "Aura", photo: generateAvatarDataUrl("Aura", "#2563eb"), drawn: false, hasSpun: false }
     ];
 
-    // App State
     let appState = {
       participants: [...STARTER_PARTICIPANTS],
       theme: { ...DEFAULT_THEME }
@@ -643,7 +1224,6 @@ const firebaseConfig = {
     let isSpinning = false;
     let soundEnabled = true;
 
-    // Check URL Hash for Offline Fallback Payload (#state=...)
     function loadFromUrlHashIfPresent() {
       if (window.location.hash && window.location.hash.startsWith("#state=")) {
         try {
@@ -659,7 +1239,6 @@ const firebaseConfig = {
       return false;
     }
 
-    // Initialize Cloud Sync or Local Storage with a 4-second hang guard
     async function initStorage() {
       const hasHashState = loadFromUrlHashIfPresent();
       const firebaseConfig = (typeof CUSTOM_FIREBASE_CONFIG !== "undefined" && CUSTOM_FIREBASE_CONFIG)
@@ -670,7 +1249,7 @@ const firebaseConfig = {
         let connected = false;
         const timeoutId = setTimeout(() => {
           if (!connected) {
-            fallbackLocalInit(hasHashState, "Local / Link Mode (Firebase Timed Out)");
+            fallbackLocalInit(hasHashState, "Local / Link Mode (Firebase Timed Out)", "dot-sky");
           }
         }, 4000);
 
@@ -688,7 +1267,7 @@ const firebaseConfig = {
             } else {
               set(roomRef, appState);
             }
-            updateSyncBadge("Live Cloud Sync", "bg-emerald-400");
+            updateSyncBadge("Live Cloud Sync", "dot-emerald");
             renderAll();
           }, (err) => {
             connected = true;
@@ -707,7 +1286,7 @@ const firebaseConfig = {
       fallbackLocalInit(hasHashState);
     }
 
-    function fallbackLocalInit(hasHashState = false, label = "Local / Link Mode") {
+    function fallbackLocalInit(hasHashState = false, label = "Local / Link Mode", dotClass = "dot-sky") {
       const localKey = `monito_room_${roomId}`;
       if (!hasHashState) {
         const saved = localStorage.getItem(localKey);
@@ -719,7 +1298,7 @@ const firebaseConfig = {
           } catch (e) {}
         }
       }
-      updateSyncBadge(label, "bg-sky-400");
+      updateSyncBadge(label, dotClass);
       renderAll();
     }
 
@@ -730,13 +1309,12 @@ const firebaseConfig = {
       }
     }
 
-    function updateSyncBadge(text, colorClass) {
+    function updateSyncBadge(text, dotClass) {
       document.getElementById("sync-status-text").textContent = text;
       const dot = document.getElementById("sync-dot");
-      dot.className = `w-2.5 h-2.5 rounded-full ${colorClass}`;
+      dot.className = `status-dot ${dotClass}`;
     }
 
-    // Web Audio Sound Synthesizer
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     function playTickSound() {
       if (!soundEnabled) return;
@@ -778,7 +1356,6 @@ const firebaseConfig = {
       document.getElementById("sound-label").textContent = soundEnabled ? "Sound On" : "Muted";
     };
 
-    // Rendering Functions
     function renderAll() {
       applyThemeToDOM(appState.theme);
       checkDeviceLockAndRenderStep1();
@@ -878,9 +1455,9 @@ const firebaseConfig = {
 
       if (!eligible || eligible.length === 0) {
         strip.innerHTML = `
-          <div class="h-[250px] flex flex-col items-center justify-center text-slate-800 px-4 text-center">
-            <span class="text-4xl mb-2">🎁</span>
-            <p class="font-display font-bold text-lg">Select your name above to load the reel</p>
+          <div class="reel-empty">
+            <span style="font-size: 36px; margin-bottom: 8px;">🎁</span>
+            <p class="font-display" style="margin: 0; font-size: 18px; font-weight: 700;">Select your name above to load the reel</p>
           </div>`;
         return;
       }
@@ -893,14 +1470,13 @@ const firebaseConfig = {
     function createReelItemHTML(person) {
       const shape = appState.theme.avatarShape || "avatar-circle";
       return `
-        <div class="h-[110px] w-full flex items-center justify-center gap-4 px-6 shrink-0">
-          <img src="${person.photo}" alt="${person.name}" class="w-20 h-20 object-cover border-4 border-slate-900 shadow-md ${shape}" />
-          <span class="font-display text-2xl sm:text-3xl font-bold text-slate-900 truncate max-w-[220px]">${person.name}</span>
+        <div class="reel-item">
+          <img src="${person.photo}" alt="${person.name}" class="${shape}" />
+          <span class="font-display truncate">${person.name}</span>
         </div>
       `;
     }
 
-    // Slot Machine Spin Physics & Lock Execution
     window.triggerSpin = () => {
       if (isSpinning) return;
       const spinnerId = document.getElementById("spinner-select").value;
@@ -992,13 +1568,12 @@ const firebaseConfig = {
         const shape = appState.theme.avatarShape || "avatar-circle";
         const revealAvatar = document.getElementById("reveal-avatar");
         revealAvatar.src = winner.photo;
-        revealAvatar.className = `w-32 h-32 object-cover border-4 border-yellow-400 shadow-2xl ${shape}`;
+        revealAvatar.className = shape;
+        revealAvatar.style.cssText = "width: 128px; height: 128px; object-fit: cover; border: 4px solid #facc15;";
         document.getElementById("reveal-name").textContent = winner.name;
         document.getElementById("reveal-name-inline").textContent = winner.name;
 
-        const modal = document.getElementById("reveal-modal");
-        modal.classList.remove("hidden");
-        modal.classList.add("flex");
+        document.getElementById("reveal-modal").classList.remove("hidden");
 
         isSpinning = false;
         document.getElementById("spinner-select").disabled = false;
@@ -1007,12 +1582,9 @@ const firebaseConfig = {
     };
 
     window.closeRevealModal = () => {
-      const modal = document.getElementById("reveal-modal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
+      document.getElementById("reveal-modal").classList.add("hidden");
     };
 
-    // Private Peek Controls
     window.revealPrivatePeek = () => {
       const lockRaw = localStorage.getItem(`monito_spun_${roomId}`);
       if (!lockRaw) return;
@@ -1023,7 +1595,7 @@ const firebaseConfig = {
       const shape = appState.theme.avatarShape || "avatar-circle";
       const img = document.getElementById("peek-avatar");
       img.src = recipient.photo;
-      img.className = `w-16 h-16 mx-auto object-cover border-2 border-yellow-400 ${shape} mb-2`;
+      img.className = `peek-avatar ${shape}`;
       document.getElementById("peek-name").textContent = recipient.name;
       document.getElementById("private-peek-box").classList.remove("hidden");
       document.getElementById("btn-peek-toggle").classList.add("hidden");
@@ -1034,18 +1606,13 @@ const firebaseConfig = {
       document.getElementById("btn-peek-toggle").classList.remove("hidden");
     };
 
-    // Roster Management
     window.openRosterModal = () => {
       renderRosterList();
-      const modal = document.getElementById("roster-modal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
+      document.getElementById("roster-modal").classList.remove("hidden");
     };
 
     window.closeRosterModal = () => {
-      const modal = document.getElementById("roster-modal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
+      document.getElementById("roster-modal").classList.add("hidden");
     };
 
     window.previewUploadLabel = (input) => {
@@ -1139,33 +1706,33 @@ const firebaseConfig = {
       const shape = appState.theme.avatarShape || "avatar-circle";
 
       if (appState.participants.length === 0) {
-        list.innerHTML = `<p class="text-center text-xs opacity-70 py-6">No participants yet. Add people above!</p>`;
+        list.innerHTML = `<p style="text-align: center; font-size: 12px; opacity: 0.72; padding: 24px 0;">No participants yet. Add people above!</p>`;
         return;
       }
 
       list.innerHTML = appState.participants.map(p => `
-        <div class="flex items-center justify-between gap-3 bg-white/5 px-3.5 py-2.5 rounded-xl border border-white/10">
-          <div class="flex items-center gap-3 min-w-0">
-            <img src="${p.photo}" alt="${p.name}" class="w-10 h-10 object-cover border border-white/30 ${shape} shrink-0" />
-            <div class="truncate">
-              <div class="font-bold text-sm truncate">${p.name}</div>
-              <div class="flex flex-wrap gap-1.5 mt-0.5 text-[10px] font-bold">
+        <div class="roster-row">
+          <div class="flex items-center gap-3" style="min-width: 0;">
+            <img src="${p.photo}" alt="${p.name}" class="${shape}" style="width: 40px; height: 40px; object-fit: cover; border: 1px solid rgba(255,255,255,0.3); flex-shrink: 0;" />
+            <div style="min-width: 0;">
+              <div class="truncate" style="font-weight: 700; font-size: 14px;">${p.name}</div>
+              <div class="flex flex-wrap gap-1" style="margin-top: 3px;">
                 ${p.drawn
-                  ? `<span class="px-2 py-0.5 rounded bg-rose-500/25 text-rose-200">🎁 Already Drawn</span>`
-                  : `<span class="px-2 py-0.5 rounded bg-emerald-500/25 text-emerald-200">✨ In Pool</span>`}
+                  ? `<span class="tag tag-drawn">🎁 Already Drawn</span>`
+                  : `<span class="tag tag-pool">✨ In Pool</span>`}
                 ${p.hasSpun
-                  ? `<span class="px-2 py-0.5 rounded bg-amber-500/25 text-amber-200">🔒 Spin Used</span>`
-                  : `<span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-200">⏳ Hasn't Spun</span>`}
+                  ? `<span class="tag tag-used">🔒 Spin Used</span>`
+                  : `<span class="tag tag-ready">⏳ Hasn't Spun</span>`}
               </div>
             </div>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
+          <div class="flex items-center gap-2" style="flex-shrink: 0;">
             ${showUnlocks && p.hasSpun ? `
-              <button onclick="unlockParticipantSpin('${p.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-400 text-slate-950 hover:bg-amber-300">
+              <button onclick="unlockParticipantSpin('${p.id}')" class="accent-btn" style="padding: 5px 10px; font-size: 11px; border-radius: 8px;">
                 🔓 Unlock Spin
               </button>
             ` : ""}
-            <button onclick="removeParticipant('${p.id}')" class="px-2.5 py-1 rounded-lg text-xs bg-rose-500/20 hover:bg-rose-500/40 text-rose-200">
+            <button onclick="removeParticipant('${p.id}')" class="tag tag-drawn" style="padding: 6px 10px; font-size: 12px;">
               Remove
             </button>
           </div>
@@ -1173,7 +1740,6 @@ const firebaseConfig = {
       `).join("");
     };
 
-    // Share Link Helpers
     window.copyShareLink = () => {
       const shareUrl = new URL(window.location.href);
       shareUrl.hash = "";
@@ -1201,9 +1767,6 @@ const firebaseConfig = {
       window._toastTimer = setTimeout(() => toast.classList.add("hidden"), 3200);
     }
 
-    // =========================================================================
-    // CUSTOMIZATION STUDIO LOGIC
-    // =========================================================================
     const PRESETS = {
       classic: { bg1: "#7f1d1d", bg2: "#14532d", accent: "#facc15", machine: "#b91c1c", text: "#ffffff", cabinet: "cabinet-glossy", pattern: "bg-pattern-snow" },
       winter: { bg1: "#0c4a6e", bg2: "#1e1b4b", accent: "#7dd3fc", machine: "#0284c7", text: "#f0f9ff", cabinet: "cabinet-glass", pattern: "bg-pattern-snow" },
@@ -1241,28 +1804,17 @@ const firebaseConfig = {
       document.getElementById("cfg-avatar-shape").value = t.avatarShape;
       document.getElementById("cfg-pattern").value = t.pattern;
 
-      const modal = document.getElementById("customize-modal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
+      document.getElementById("customize-modal").classList.remove("hidden");
     };
 
     window.closeCustomizeModal = () => {
-      const modal = document.getElementById("customize-modal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
+      document.getElementById("customize-modal").classList.add("hidden");
     };
 
     window.switchStudioTab = (tab) => {
       ["presets", "texts", "visuals"].forEach(name => {
         document.getElementById(`studio-tab-${name}`).classList.toggle("hidden", name !== tab);
-        const btn = document.getElementById(`tab-btn-${name}`);
-        if (name === tab) {
-          btn.classList.add("border-yellow-400", "text-yellow-300");
-          btn.classList.remove("border-transparent", "opacity-70");
-        } else {
-          btn.classList.remove("border-yellow-400", "text-yellow-300");
-          btn.classList.add("border-transparent", "opacity-70");
-        }
+        document.getElementById(`tab-btn-${name}`).classList.toggle("active", name === tab);
       });
     };
 
@@ -1355,10 +1907,10 @@ const firebaseConfig = {
       root.style.setProperty("--font-body", fontObj.body);
       document.getElementById("google-fonts-link").href = fontObj.url;
 
-      document.body.className = `${t.pattern || ""} antialiased selection:bg-yellow-400 selection:text-slate-900`;
+      document.body.className = t.pattern || "";
 
       const cabinet = document.getElementById("slot-cabinet");
-      cabinet.className = `${t.cabinet || "cabinet-glossy"} p-5 sm:p-8 border-4 border-yellow-400/80 relative`;
+      cabinet.className = `cabinet ${t.cabinet || "cabinet-glossy"}`;
 
       document.getElementById("ui-badge").textContent = t.badge;
       document.getElementById("ui-title").textContent = t.title;
@@ -1380,7 +1932,6 @@ const firebaseConfig = {
       }
     }
 
-    // Boot
     initStorage();
   </script>
 </body>
