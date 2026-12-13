@@ -23,8 +23,9 @@
 
     body {
       font-family: var(--font-body);
-      color: var(--text-primary);
-      background: radial-gradient(circle at top, var(--bg-primary), var(--bg-secondary));
+      color: var(--text-primary, #ffffff) !important;
+      background-color: #991b1b !important;
+      background-image: radial-gradient(circle at top, var(--bg-primary, #991b1b), var(--bg-secondary, #450a0a)) !important;
       min-height: 100vh;
       overflow-x: hidden;
       transition: background 0.4s ease, color 0.3s ease;
