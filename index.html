@@ -572,8 +572,16 @@
 
     // Optional: Paste your Firebase web app config object here to enable live cloud sync.
     // Leave as null to run immediately in Local / Link Mode without waiting.
-    const CUSTOM_FIREBASE_CONFIG = null;
-
+    const CUSTOM_FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBb2IYN9WzQD-u9oFhvbWSpc9s1lG8gHtU",
+  authDomain: "gifttime-1b296.firebaseapp.com",
+  databaseURL: "https://gifttime-1b296-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "gifttime-1b296",
+  storageBucket: "gifttime-1b296.firebasestorage.app",
+  messagingSenderId: "37762705724",
+  appId: "1:37762705724:web:b1f5519ef2a3b07f14d639"
+  };
+    
     // Determine Room ID from URL (?room=...)
     const urlParams = new URLSearchParams(window.location.search);
     let roomId = urlParams.get("room");
